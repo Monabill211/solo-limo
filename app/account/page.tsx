@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { createClient } from '@/app/lib/supabase/client';
+import { bookingSuccessPath, confirmationWhatsApp, type BookingStatus, type PaymentOption } from '@/app/lib/booking-payment';
 
 const WHATSAPP_URL = 'https://wa.me/201044443195';
 
 type Kind = 'car' | 'apartment' | 'airport';
-type Status = 'pending' | 'paid' | 'cancelled';
+type Status = BookingStatus;
 type Tab = 'bookings' | 'profile' | 'security';
 
 type Profile = { full_name: string | null; phone: string | null; customer_code: string; created_at: string };
@@ -25,6 +26,9 @@ type Booking = {
   currency: 'EGP' | 'USD';
   total: number;
   total_egp: number;
+  amount_paid: number;
+  balance_due: number;
+  payment_option: PaymentOption;
   status: Status;
   created_at: string;
   flight_number: string | null;
@@ -55,6 +59,8 @@ type Code = {
 const STATUS_STYLE: Record<Status, string> = {
   paid: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
   pending: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+  deposit_paid: 'border-gold/50 bg-gold/15 text-gold-light',
+  reserved: 'border-line bg-navy text-gold-light',
   cancelled: 'border-red-500/40 bg-red-500/10 text-red-300',
 };
 
@@ -125,6 +131,7 @@ function PasswordInput({
 
 export default function AccountPage() {
   const t = useTranslations('Account');
+  const payment = useTranslations('Payment');
   const locale = useLocale();
   const isAr = locale === 'ar';
   const loc = isAr ? 'ar-EG' : 'en-US';
@@ -170,7 +177,7 @@ export default function AccountPage() {
       supabase.from('profiles').select('full_name, phone, customer_code, created_at').eq('id', user.id).maybeSingle(),
       supabase
         .from('bookings')
-        .select('id, booking_type, start_date, end_date, days, currency, total, total_egp, status, created_at, flight_number, service_time, passengers, item_name_ar, item_name_en, booking_extras(id, name_ar, name_en, quantity)')
+        .select('id, booking_type, start_date, end_date, days, currency, total, total_egp, amount_paid, balance_due, payment_option, status, created_at, flight_number, service_time, passengers, item_name_ar, item_name_en, booking_extras(id, name_ar, name_en, quantity)')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .returns<BookingRow[]>(),
@@ -198,6 +205,9 @@ export default function AccountPage() {
           currency: x.currency,
           total: Number(x.total),
           total_egp: Number(x.total_egp),
+          amount_paid: x.status === 'paid' ? Number(x.total) : Number(x.amount_paid),
+          balance_due: x.status === 'paid' ? 0 : Number(x.balance_due),
+          payment_option: x.payment_option,
           status: x.status,
           created_at: x.created_at,
           flight_number: x.flight_number ?? null,
@@ -545,6 +555,15 @@ export default function AccountPage() {
                           )}
                         </div>
 
+                        <dl className="grid gap-2 rounded-xl border border-line bg-navy text-sm sm:grid-cols-3"
+                          style={{ padding: '0.75rem', marginBlockEnd: '1rem' }}>
+                          <div><dt className="text-muted">{payment('option')}</dt>
+                            <dd className="font-bold">{payment(b.payment_option)}</dd></div>
+                          <div><dt className="text-muted">{payment('amountPaid')}</dt>
+                            <dd className="font-bold">{money(b.amount_paid, b.currency)}</dd></div>
+                          <div><dt className="text-muted">{payment('balanceDue')}</dt>
+                            <dd className="font-bold">{money(b.balance_due, b.currency)}</dd></div>
+                        </dl>
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div>
                             <p className="text-xs text-muted">{t('total')}</p>
@@ -552,14 +571,19 @@ export default function AccountPage() {
                           </div>
 
                           {b.status === 'pending' && (
+                            <Link href={bookingSuccessPath(b.id)} className="font-bold text-gold-light hover:underline">
+                              {payment('viewPayment')}
+                            </Link>
+                          )}
+                          {b.status === 'reserved' && (
                             <a
-                              href={`${WHATSAPP_URL}?text=${encodeURIComponent(`${t('payWa')} ${ref(b.id)}`)}`}
+                              href={confirmationWhatsApp(payment('whatsappMessage', { id: b.id }))}
                               target="_blank"
                               rel="noreferrer"
                               style={{ padding: '0.6rem 1.5rem' }}
                               className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:shadow-lg hover:shadow-gold/40"
                             >
-                              {t('payNow')}
+                              {payment('whatsapp')}
                             </a>
                           )}
                         </div>

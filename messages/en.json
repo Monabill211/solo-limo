@@ -32,9 +32,7 @@
   "title": "Questions before you book",
   "subtitle": "The most common questions you may need answered before booking",
   "q1": "What documents do I need to rent a car?",
-  "a1": "A national ID or passport, and a valid driving license. Contact us to confirm the required documents for your booking.",
-  "q2": "Can I rent a car with a driver?",
-  "a2": "Yes, you can add a private driver while booking, or rent without a driver depending on the available car.",
+  "a1": "A national ID or passport. Contact us to confirm the required documents for your booking.",
   "q3": "How does payment work?",
   "a3": "You pay online after choosing the service, dates and extras, in Egyptian pounds or US dollars depending on the currency you pick.",
   "q4": "Can I change or cancel my booking?",
@@ -69,7 +67,7 @@
   "airportTitle": "Airport pickup",
   "airportText": "Our driver waits for you in the arrivals hall",
   "carsTitle": "Car rental",
-  "carsText": "A luxury fleet with or without a driver",
+  "carsText": "A luxury fleet with a driver",
   "apartmentsTitle": "Hotel apartments",
   "apartmentsText": "Comfortable stays with hotel service"
 },
@@ -85,7 +83,7 @@
 },
 "Blog": {
   "p1Body": "Keep your passport, travel documents and booking confirmation in your carry-on. After passport control, check the baggage screens for your carousel and follow the customs signs for your arrival terminal.\nShare your flight number, terminal and luggage count when you book a pickup. Before leaving the arrivals hall, confirm the meeting point and contact the pickup operator if your flight or baggage is delayed.",
-  "p2Body": "Choose a car with room for every passenger and their luggage. Compare the quoted price for your full rental period and check pickup, return, mileage, deposit and fuel terms before you book.\nAsk the rental provider which identification and driving documents they require. If you would rather have a driver, agree on the itinerary, stops and waiting time in advance.",
+  "p2Body": "Choose a car with room for every passenger and their luggage. Compare the quoted price for your full rental period and check pickup, return, mileage, deposit and fuel terms before you book.\nAsk the rental provider which identification documents they require. Agree on the itinerary, stops and waiting time in advance.",
   "p3Body": "Start with the places you will visit most often and check travel times from the apartment. Confirm the bed configuration and guest capacity, especially if you are travelling with children or a group.\nCheck the amenities you plan to use, such as a kitchen, Wi-Fi, parking or an elevator. Confirm check-in and checkout times and ask what is included in the rate before booking.",
   "viewService": "Explore the service",
   "badge": "Blog",
@@ -99,7 +97,7 @@
   "p1Excerpt": "From landing to getting into your car: passport control, baggage and customs, simply summarized.",
   "p2Category": "Car rental",
   "p2Title": "Important tips before you rent a car",
-  "p2Excerpt": "How to choose the right car, which documents to prepare, and when you need a driver.",
+  "p2Excerpt": "How to choose the right car and which documents to prepare.",
   "p3Category": "Hotel apartments",
   "p3Title": "How to choose the right hotel apartment for your stay",
   "p3Excerpt": "The key points to check before booking: location, number of guests, and available services."
@@ -146,7 +144,7 @@
   "airportTitle": "Airport pickup and procedures",
   "airportText": "Our driver waits for you in the arrivals hall, with a simple guide explaining the arrival and departure steps.",
   "carsTitle": "Car rental",
-  "carsText": "A fleet of luxury and family cars, with or without a driver, for the duration that suits you.",
+  "carsText": "A fleet of luxury and family cars, for the duration that suits you.",
   "apartmentsTitle": "Hotel apartments",
   "apartmentsText": "Fully equipped apartments with hotel service, suitable for short and long stays.",
 
@@ -170,7 +168,7 @@
   "step1Title": "Choose the service",
   "step1Text": "A car or a hotel apartment, and pick the dates that suit you.",
   "step2Title": "Add what you need",
-  "step2Text": "Like a private driver, airport pickup, or a child seat.",
+  "step2Text": "Like airport pickup, or a child seat.",
   "step3Title": "Review the price and pay",
   "step3Text": "See the final summary, apply your discount code, and pay online securely.",
   "step4Title": "Enjoy your trip",
@@ -218,9 +216,7 @@
   "a8": "The booking is confirmed after a successful payment. If it is not paid, it is automatically cancelled after about 30 minutes so the dates become available again.",
 
   "q9": "What documents do I need to rent a car?",
-  "a9": "A national ID or passport, and a valid driving license. Contact us to confirm the documents for your booking type.",
-  "q10": "Can I rent a car with a driver?",
-  "a10": "Yes, you can add a private driver while booking, or rent without a driver depending on the available car.",
+  "a9": "A national ID or passport. Contact us to confirm the documents for your booking type.",
   "q11": "Is the displayed price the final price?",
   "a11": "The displayed price is per day. Extras and discounts appear in the booking summary before payment, so you know the final total before you pay.",
 
@@ -256,8 +252,8 @@
   "art2Excerpt": "The number of people, the bags and the type of trip decide the best car.",
   "art2P1": "Start with the number of people and amount of luggage. For a large family or many bags, a van is more comfortable and cheaper than two cars.",
   "art2P2": "Think about the type of trip: for formal trips or events, a luxury car with a driver makes a great impression, and for daily travel, an economical family car is enough.",
-  "art2P3": "Decide whether you need a driver. With a driver you focus on your trip and skip traffic and parking, and without one you control your own schedule.",
-  "art2P4": "Prepare your ID or passport and a valid driving license, and review the final summary with the price and extras before paying.",
+  "art2P3": "With a driver you focus on your trip and skip traffic and parking.",
+  "art2P4": "Prepare your ID or passport, and review the final summary with the price and extras before paying.",
 
   "art3Category": "Hotel apartments",
   "art3Title": "What to check before booking a hotel apartment",
@@ -293,9 +289,8 @@
   "airportButton": "Airport guide",
 
   "carsTitle": "Car rental",
-  "carsText": "A fleet of luxury and family cars, with or without a driver, for the duration that suits you.",
+  "carsText": "A fleet of luxury and family cars, for the duration that suits you.",
   "carsF1": "Luxury and family cars",
-  "carsF2": "With or without a driver",
   "carsF3": "Online booking and payment",
   "carsButton": "Browse cars",
 
@@ -564,9 +559,8 @@
 "CarsPage": {
   "badge": "Car rental",
   "title": "Choose your car <g>and start your trip</g>",
-  "intro": "A fleet of luxury and family cars, with or without a driver, and clear prices in EGP or USD.",
+  "intro": "A fleet of luxury and family cars, and clear prices in EGP or USD.",
 
-  "hl1": "With or without a driver",
   "hl2": "Airport pickup",
   "hl3": "Online payment",
   "hl4": "Confirmed and secure booking",
@@ -678,6 +672,7 @@
   "err_discount_expired": "This code has expired.",
   "err_discount_used_up": "This code has been fully used.",
   "err_discount_not_yours": "This code belongs to another customer.",
+  "err_bad_payment_option": "Choose a valid payment option.",
   "err_generic": "Something went wrong, please try again."
 },
 "AirportServices": {
@@ -807,6 +802,8 @@
   "status_paid": "Paid",
   "status_pending": "Awaiting payment",
   "status_cancelled": "Cancelled",
+  "status_deposit_paid": "Deposit paid",
+  "status_reserved": "Reserved",
   "payNow": "Complete payment",
   "payWa": "Hello Solo Limo, I would like to complete the payment for booking number",
 
@@ -840,6 +837,53 @@
   "pwSame": "The new password must be different from the current one.",
   "pwWrong": "The current password is incorrect.",
   "pwChanged": "Password changed successfully ✓"
-}
-
+},
+  "Payment": {
+    "optionsTitle": "Payment options",
+    "option": "Payment option",
+    "full": "Pay in full now",
+    "deposit": "Pay a 50% deposit",
+    "on_arrival": "Pay on arrival",
+    "fullDescription": "Pay 100% now.",
+    "depositDescription": "{now} now, {later} on arrival.",
+    "arrivalDescription": "Pay nothing now. Contact us to confirm the reservation.",
+    "dueNow": "Due now",
+    "reserve": "Reserve booking",
+    "continue": "Continue to payment",
+    "cardTitle": "Test card payment",
+    "testMode": "Test mode · No real payment. Use fictional card details.",
+    "cardNumber": "Card number",
+    "cardName": "Name on card",
+    "cardExpiry": "Expiry (MM/YY)",
+    "cardCvv": "Security code (CVV)",
+    "invalidCard": "Enter a 16-digit card number, a name, a valid expiry and a 3- or 4-digit security code.",
+    "processing": "Processing test payment…",
+    "payAmount": "Pay {amount}",
+    "paymentFailed": "The test payment could not be completed. Try again.",
+    "unavailable": "Card payments are currently unavailable. You can pay on arrival.",
+    "conflict": "This booking is no longer awaiting card payment. Refresh to check its status.",
+    "paidTitle": "Paid in full",
+    "paidText": "Your booking is confirmed and fully paid.",
+    "deposit_paidTitle": "Deposit paid",
+    "deposit_paidText": "Your booking is confirmed. Pay the remaining balance on arrival.",
+    "reservedTitle": "Booking reserved",
+    "reservedText": "You'll pay on arrival. Contact us on WhatsApp to confirm your reservation.",
+    "amountPaid": "Amount paid",
+    "balanceDue": "Remaining balance",
+    "balanceOnArrival": "Due on arrival",
+    "whatsapp": "Confirm on WhatsApp",
+    "whatsappMessage": "Hello, I'd like to confirm my pay-on-arrival booking {id}.",
+    "viewPayment": "View payment",
+    "adminDepositPaid": "Deposit paid",
+    "adminReserved": "Reserved",
+    "adminCollect": "Payment received",
+    "adminCollected": "The balance was recorded as collected.",
+    "adminCollectError": "Could not record the payment. Please try again.",
+    "adminConflict": "The booking status changed. Refresh the list and check the booking.",
+    "adminDatesTaken": "This booking overlaps another booking. Check the dates before collecting payment.",
+    "adminAirport": "Airport services",
+    "adminServiceDate": "Service date",
+    "adminServiceTime": "Service time",
+    "adminFlight": "Flight number"
+  }
 }

@@ -47,3 +47,26 @@ body {
   20%, 60% { transform: translateX(-8px); }
   40%, 80% { transform: translateX(8px); }
 }
+@keyframes goldShine {
+  to { background-position: 200% center; }
+}
+
+.brand-title {
+  background: linear-gradient(
+    90deg,
+    var(--color-gold),
+    var(--color-gold-light),
+    #fff3c4,
+    var(--color-gold-light),
+    var(--color-gold)
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: fadeIn 0.9s ease both, goldShine 4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-title { animation: none; }
+}

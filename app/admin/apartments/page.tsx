@@ -65,9 +65,11 @@ export default function AdminApartmentsPage() {
             ...a,
             price_egp: Number(a.price_egp),
             price_usd: Number(a.price_usd),
+            owner_price_egp: a.owner_price_egp == null ? null : Number(a.owner_price_egp),
+            owner_price_usd: a.owner_price_usd == null ? null : Number(a.owner_price_usd),
             images: a.images ?? [],
             amenities: a.amenities ?? [],
-            cost_egp: cost === undefined || cost === null ? null : Number(cost),
+            cost_egp: a.owner_id || cost == null ? null : Number(cost),
           } as ApartmentRow;
         })
       );
@@ -339,7 +341,13 @@ export default function AdminApartmentsPage() {
                         <p className="text-sm text-muted">{usd(a.price_usd)}</p>
                       </td>
                       <td style={{ padding: '0.9rem 1rem' }}>
-                        {a.cost_egp !== null ? (
+                        {a.owner_id ? (
+                          <div className="text-sm text-muted">
+                            <p>سعر المالك</p>
+                            <p>{a.owner_price_egp == null ? '—' : money(a.owner_price_egp)}</p>
+                            <p>{a.owner_price_usd == null ? '—' : usd(a.owner_price_usd)}</p>
+                          </div>
+                        ) : a.cost_egp !== null ? (
                           <>
                             <p className="text-sm text-muted">التكلفة: {money(a.cost_egp)}</p>
                             <p
@@ -398,8 +406,13 @@ export default function AdminApartmentsPage() {
                       <p className="text-xs text-muted">{usd(a.price_usd)}</p>
                     </div>
                     <div className="rounded-xl bg-navy" style={{ padding: '0.6rem 0.8rem' }}>
-                      <p className="text-xs text-muted">الربح لليلة</p>
-                      {profit !== null ? (
+                      <p className="text-xs text-muted">{a.owner_id ? 'سعر المالك' : 'الربح لليلة'}</p>
+                      {a.owner_id ? (
+                        <>
+                          <p className="font-bold">{a.owner_price_egp == null ? '—' : money(a.owner_price_egp)}</p>
+                          <p className="text-xs text-muted">{a.owner_price_usd == null ? '—' : usd(a.owner_price_usd)}</p>
+                        </>
+                      ) : profit !== null ? (
                         <p className={`font-bold ${profit >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                           {money(profit)}
                         </p>

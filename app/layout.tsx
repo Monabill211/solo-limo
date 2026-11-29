@@ -7,6 +7,14 @@ import Header from "./components/layout/Header";
 import Footer from "./components/layout/Footer";
 import SiteShell from "./components/layout/SiteShell";
 import { CurrencyProvider } from "./providers/CurrencyProvider";
+import { Playfair_Display } from 'next/font/google';
+
+const brand = Playfair_Display({
+  subsets: ['latin'],
+  style: ['italic'],
+  weight: ['600', '700'],
+  variable: '--font-brand',
+});
 
 export const instant = false;
 

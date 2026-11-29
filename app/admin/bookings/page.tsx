@@ -2,13 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/app/lib/supabase/client';
+import type { BookingStatus, PaymentOption } from '@/app/lib/booking-payment';
+import { Payment as payment } from '@/messages/ar.json';
 
-type Status = 'pending' | 'paid' | 'cancelled';
-type Kind = 'car' | 'apartment';
+type Status = BookingStatus;
+type Kind = 'car' | 'apartment' | 'airport';
 
 type Booking = {
   id: string;
   booking_type: Kind;
+  service_time: string | null;
+  flight_number: string | null;
   start_date: string;
   end_date: string;
   days: number;
@@ -22,9 +26,16 @@ type Booking = {
   discount_amount: number;
   total: number;
   total_egp: number;
+  amount_paid: number;
+  balance_due: number;
+  payment_option: PaymentOption;
   status: Status;
   created_at: string;
   item_name: string;
+  owner_id: string | null;
+  owner_name: string | null;
+  commission_egp: number | null;
+  owner_share_egp: number | null;
   discount_code: string | null;
   extras: { name: string; quantity: number; unit_price: number }[];
   finance: { unit_cost_egp: number; extras_cost_egp: number; total_cost_egp: number } | null;
@@ -47,10 +58,16 @@ const dateTimeAr = (iso: string) =>
     new Date(iso)
   );
 
-const STATUS_LABEL: Record<Status, string> = { paid: 'مدفوع', pending: 'معلّق', cancelled: 'ملغي' };
+const STATUS_LABEL: Record<Status, string> = {
+  paid: 'مدفوع', pending: 'معلّق', cancelled: 'ملغي',
+  deposit_paid: payment.adminDepositPaid, reserved: payment.adminReserved,
+};
+const canCollect = (status: Status) => status === 'deposit_paid' || status === 'reserved';
 const STATUS_STYLE: Record<Status, string> = {
   paid: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
   pending: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+  deposit_paid: 'border-gold/50 bg-gold/15 text-gold-light',
+  reserved: 'border-line bg-navy text-gold-light',
   cancelled: 'border-red-500/40 bg-red-500/10 text-red-300',
 };
 const PAY_LABEL: Record<string, string> = {
@@ -74,6 +91,26 @@ function waNumber(phone: string | null) {
   return d;
 }
 
+function OwnerCommission({ booking }: { booking: Booking }) {
+  if (!booking.owner_id) return null;
+  return (
+    <p className="text-xs text-muted">
+      المالك {booking.owner_name || '—'}
+      {booking.commission_egp !== null && ` · العمولة ${money(booking.commission_egp)}`}
+    </p>
+  );
+}
+
+function PaymentSummary({ booking }: { booking: Booking }) {
+  return (
+    <div className="text-xs text-muted">
+      <p>{payment.option} · {payment[booking.payment_option]}</p>
+      <p>{payment.amountPaid} · {money(booking.status === 'paid' ? booking.total : booking.amount_paid, booking.currency)}</p>
+      <p>{payment.balanceDue} · {money(booking.status === 'paid' ? 0 : booking.balance_due, booking.currency)}</p>
+    </div>
+  );
+}
+
 type StatusFilter = 'all' | Status;
 type TypeFilter = 'all' | Kind;
 
@@ -82,6 +119,7 @@ export default function AdminBookingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
+  const [ownerError, setOwnerError] = useState('');
 
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
@@ -96,12 +134,28 @@ export default function AdminBookingsPage() {
     setLoading(true);
     setError('');
 
-    const { data, error: err } = await createClient()
-      .from('bookings')
+    const db = createClient();
+    const { data, error: err } = await db.from('bookings')
       .select(
-        '*, cars(name_ar), apartments(name_ar), discount_codes(code), booking_extras(quantity, unit_price, extras(name_ar)), booking_finance(*), payments(id, status, amount, currency, provider, created_at)'
+        '*, cars(name_ar), apartments(name_ar), airport_services(name_ar), discount_codes(code), booking_extras(quantity, unit_price, extras(name_ar)), booking_finance(*), payments(id, status, amount, currency, provider, created_at)'
       )
       .order('created_at', { ascending: false });
+
+    setOwnerError('');
+    const ownerNames = new Map<string, string>();
+    if (!err) {
+      const ownerIds = [...new Set((data ?? []).flatMap((booking) => booking.owner_id ? [String(booking.owner_id)] : []))];
+      const batchSize = 100;
+      const batches = [];
+      for (let start = 0; start < ownerIds.length; start += batchSize) {
+        batches.push(db.from('owner_balances').select('owner_id,full_name').in('owner_id', ownerIds.slice(start, start + batchSize)));
+      }
+      const results = await Promise.all(batches);
+      for (const result of results) {
+        if (result.error) setOwnerError('تعذّر تحميل أسماء الملاك. ' + result.error.message);
+        for (const owner of result.data ?? []) ownerNames.set(owner.owner_id, owner.full_name);
+      }
+    }
 
     if (err) {
       setError('مقدرناش نحمّل الحجوزات: ' + err.message);
@@ -113,6 +167,8 @@ export default function AdminBookingsPage() {
           return {
             id: b.id,
             booking_type: b.booking_type,
+            service_time: b.service_time,
+            flight_number: b.flight_number,
             start_date: b.start_date,
             end_date: b.end_date,
             days: Number(b.days),
@@ -126,9 +182,17 @@ export default function AdminBookingsPage() {
             discount_amount: Number(b.discount_amount),
             total: Number(b.total),
             total_egp: Number(b.total_egp),
+            amount_paid: Number(b.amount_paid),
+            balance_due: Number(b.balance_due),
+            payment_option: b.payment_option,
             status: b.status,
             created_at: b.created_at,
-            item_name: one<any>(b.cars)?.name_ar ?? one<any>(b.apartments)?.name_ar ?? '—',
+            item_name: b.item_name_ar ?? one<any>(b.cars)?.name_ar ?? one<any>(b.apartments)?.name_ar
+              ?? one<{ name_ar: string }>(b.airport_services)?.name_ar ?? '—',
+            owner_id: b.owner_id ?? null,
+            owner_name: ownerNames.get(b.owner_id) ?? null,
+            commission_egp: b.commission_egp == null ? null : Number(b.commission_egp),
+            owner_share_egp: b.owner_share_egp == null ? null : Number(b.owner_share_egp),
             discount_code: one<any>(b.discount_codes)?.code ?? null,
             extras: ((b.booking_extras ?? []) as any[]).map((x) => ({
               name: one<any>(x.extras)?.name_ar ?? '—',
@@ -159,12 +223,36 @@ export default function AdminBookingsPage() {
     setTimeout(() => setToast(''), 3000);
   }
 
-  async function updateStatus(b: Booking, next: Status) {
+  async function collectBalance(b: Booking) {
+    if (busyId || !canCollect(b.status)) return;
+    setBusyId(b.id);
+    setActionError('');
+    let failure = payment.adminCollectError;
+    try {
+      const response = await fetch(`/api/admin/bookings/${b.id}/collect`, { method: 'POST' });
+      if (!response.ok) {
+        const result = await response.json();
+        if (result.error === 'dates_taken') failure = payment.adminDatesTaken;
+        if (result.error === 'payment_conflict') failure = payment.adminConflict;
+        throw new Error(failure);
+      }
+      await load();
+      showToast(payment.adminCollected);
+    } catch {
+      setActionError(failure);
+      if (selectedId !== b.id) showToast(failure);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function updateStatus(b: Booking, next: 'pending' | 'cancelled') {
     if (b.status === next) return;
     setBusyId(b.id);
     setActionError('');
 
-    const { error: err } = await createClient().from('bookings').update({ status: next }).eq('id', b.id).select('id').single();
+    const { error: err } = await createClient().from('bookings').update({ status: next })
+      .eq('id', b.id).eq('status', b.status).eq('amount_paid', b.amount_paid).select('id').single();
 
     if (err) {
       const msg =
@@ -179,7 +267,7 @@ export default function AdminBookingsPage() {
       setItems((p) => p.map((x) => (x.id === b.id ? { ...x, status: next } : x)));
       setConfirm(null);
       showToast(
-        next === 'paid' ? 'تم تأكيد الدفع ✓' : next === 'cancelled' ? 'تم إلغاء الحجز' : 'رجع الحجز معلّق'
+        next === 'cancelled' ? 'تم إلغاء الحجز' : 'رجع الحجز معلّق'
       );
     }
     setBusyId(null);
@@ -203,7 +291,7 @@ export default function AdminBookingsPage() {
   }
 
   const counts = useMemo(() => {
-    const c = { all: items.length, pending: 0, paid: 0, cancelled: 0 };
+    const c = { all: items.length, pending: 0, paid: 0, cancelled: 0, deposit_paid: 0, reserved: 0 };
     items.forEach((b) => (c[b.status] += 1));
     return c;
   }, [items]);
@@ -248,11 +336,13 @@ export default function AdminBookingsPage() {
   const renderDates = ({ b }: { b: Booking }) => (
     <>
       <p className="text-sm text-white">
-        {dateAr(b.start_date)} ← {dateAr(b.end_date)}
+        {dateAr(b.start_date)}{b.booking_type !== 'airport' && ` ← ${dateAr(b.end_date)}`}
       </p>
-      <p className="text-xs text-muted">
-        {b.booking_type === 'car' ? `${num(b.days)} أيام` : `${num(b.days)} ليالي`}
-      </p>
+      {b.booking_type !== 'airport' && (
+        <p className="text-xs text-muted">
+          {b.booking_type === 'car' ? `${num(b.days)} أيام` : `${num(b.days)} ليالي`}
+        </p>
+      )}
     </>
   );
 
@@ -266,15 +356,15 @@ export default function AdminBookingsPage() {
       >
         التفاصيل
       </button>
-      {b.status === 'pending' && (
+      {canCollect(b.status) && (
         <button
           type="button"
           disabled={busyId === b.id}
-          onClick={() => updateStatus(b, 'paid')}
+          onClick={() => collectBalance(b)}
           style={{ padding: '0.4rem 0.95rem' }}
           className="rounded-lg border border-emerald-500/50 text-sm font-bold text-emerald-300 transition hover:bg-emerald-500 hover:text-white disabled:opacity-50"
         >
-          تأكيد الدفع
+          {payment.adminCollect}
         </button>
       )}
     </div>
@@ -340,6 +430,8 @@ export default function AdminBookingsPage() {
               ['all', 'الكل'],
               ['pending', 'معلّق'],
               ['paid', 'مدفوع'],
+              ['deposit_paid', STATUS_LABEL.deposit_paid],
+              ['reserved', STATUS_LABEL.reserved],
               ['cancelled', 'ملغي'],
             ] as const
           ).map(([k, label]) => (
@@ -365,6 +457,7 @@ export default function AdminBookingsPage() {
               ['all', 'كل الأنواع'],
               ['car', 'سيارات'],
               ['apartment', 'شقق'],
+              ['airport', payment.adminAirport],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -446,6 +539,7 @@ export default function AdminBookingsPage() {
                       <p className="max-w-48 truncate text-white">
                         {b.item_name}
                       </p>
+                      <OwnerCommission booking={b} />
                     </td>
                     <td style={{ padding: '0.9rem 1rem' }}>
                       {renderDates({ b: b })}
@@ -453,6 +547,7 @@ export default function AdminBookingsPage() {
                     <td style={{ padding: '0.9rem 1rem' }}>
                       <p className="font-bold text-white">{money(b.total, b.currency)}</p>
                       {b.currency === 'USD' && <p className="text-xs text-muted">≈ {money(b.total_egp)}</p>}
+                      <PaymentSummary booking={b} />
                     </td>
                     <td style={{ padding: '0.9rem 1rem' }}>
                       {renderBadge({ s: b.status })}
@@ -491,6 +586,7 @@ export default function AdminBookingsPage() {
                 <p className="truncate text-white">
                   {b.item_name}
                 </p>
+                <OwnerCommission booking={b} />
 
                 <div className="flex items-end justify-between gap-2">
                   <div>
@@ -499,6 +595,7 @@ export default function AdminBookingsPage() {
                   <p className="text-lg font-extrabold text-gold-light">{money(b.total, b.currency)}</p>
                 </div>
 
+                <PaymentSummary booking={b} />
                 {renderRowActions({ b: b })}
               </div>
             ))}
@@ -507,6 +604,8 @@ export default function AdminBookingsPage() {
       )}
 
       {/* ---------- تفاصيل الحجز ---------- */}
+      {ownerError && <p role="status" className="text-gold-light">{ownerError}</p>}
+
       {selected && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
           <div onClick={() => setSelectedId(null)} className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
@@ -538,14 +637,22 @@ export default function AdminBookingsPage() {
             <div className="flex flex-col gap-4 overflow-y-auto" style={{ padding: '1.25rem' }}>
               {/* الخدمة والتواريخ */}
               <section className="rounded-2xl border border-line bg-navy/50" style={{ padding: '1rem 1.1rem' }}>
-                <p className="text-xs text-muted">{selected.booking_type === 'car' ? 'سيارة' : 'شقة'}</p>
+                <p className="text-xs text-muted">{selected.booking_type === 'airport' ? payment.adminAirport : selected.booking_type === 'car' ? 'سيارة' : 'شقة'}</p>
                 <p className="text-lg font-bold text-white">{selected.item_name}</p>
+                <OwnerCommission booking={selected} />
+                {selected.owner_id && selected.owner_share_egp !== null && (
+                  <p className="text-sm text-muted">حصة المالك {money(selected.owner_share_egp)}</p>
+                )}
                 <div className="grid gap-2 sm:grid-cols-3" style={{ marginBlockStart: '0.8rem' }}>
-                  {[
+                  {(selected.booking_type === 'airport' ? [
+                    [payment.adminServiceDate, dateAr(selected.start_date)],
+                    [payment.adminServiceTime, selected.service_time?.slice(0, 5) ?? '—'],
+                    [payment.adminFlight, selected.flight_number ?? '—'],
+                  ] : [
                     [selected.booking_type === 'car' ? 'الاستلام' : 'الدخول', dateAr(selected.start_date)],
                     [selected.booking_type === 'car' ? 'التسليم' : 'الخروج', dateAr(selected.end_date)],
                     ['المدة', selected.booking_type === 'car' ? `${num(selected.days)} أيام` : `${num(selected.days)} ليالي`],
-                  ].map(([label, value]) => (
+                  ]).map(([label, value]) => (
                     <div key={label} className="rounded-xl bg-navy" style={{ padding: '0.55rem 0.8rem' }}>
                       <p className="text-xs text-muted">{label}</p>
                       <p className="font-bold text-white">{value}</p>
@@ -639,6 +746,8 @@ export default function AdminBookingsPage() {
                     ≈ {money(selected.total_egp)} (سعر الدولار {num(selected.exchange_rate)} جنيه)
                   </p>
                 )}
+
+                <div style={{ marginBlockStart: '0.7rem' }}><PaymentSummary booking={selected} /></div>
 
                 {selected.finance && (
                   <div
@@ -751,19 +860,19 @@ export default function AdminBookingsPage() {
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-3">
-                  {selected.status !== 'paid' && selected.status !== 'cancelled' && (
+                  {canCollect(selected.status) && (
                     <button
                       type="button"
                       disabled={busyId === selected.id}
-                      onClick={() => updateStatus(selected, 'paid')}
+                      onClick={() => collectBalance(selected)}
                       style={{ padding: '0.65rem 1.4rem' }}
                       className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:shadow-lg hover:shadow-gold/40 disabled:opacity-60"
                     >
-                      تأكيد الدفع
+                      {payment.adminCollect}
                     </button>
                   )}
 
-                  {selected.status === 'paid' && (
+                  {selected.status === 'paid' && selected.amount_paid === 0 && selected.total > 0 && (
                     <button
                       type="button"
                       disabled={busyId === selected.id}
@@ -775,7 +884,7 @@ export default function AdminBookingsPage() {
                     </button>
                   )}
 
-                  {selected.status === 'cancelled' && (
+                  {selected.status === 'cancelled' && selected.amount_paid === 0 && selected.payment_option !== 'on_arrival' && (
                     <button
                       type="button"
                       disabled={busyId === selected.id}

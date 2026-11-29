@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { createClient } from '@/app/lib/supabase/client';
@@ -8,8 +8,8 @@ import { useCurrency } from '@/app/providers/CurrencyProvider';
 import { computeTotals } from '@/app/lib/pricing';
 import { diffDays } from '@/app/lib/dates';
 import RangeCalendar, { type Busy } from './RangeCalendar';
-
-const WHATSAPP_URL = 'https://wa.me/201044443195';
+import { bookingSuccessPath, type PaymentOption } from '@/app/lib/booking-payment';
+import PaymentOptions from './PaymentOptions';
 
 type Kind = 'car' | 'apartment';
 
@@ -82,7 +82,9 @@ export default function BookingClient({ type, id }: { type: Kind; id: string }) 
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [done, setDone] = useState<null | { paymentError: boolean; paid: boolean }>(null);
+  const [paymentOption, setPaymentOption] = useState<PaymentOption>('full');
+  const submittingRef = useRef(false);
+  const payment = useTranslations('Payment');
 
   /* ---------- تحميل البيانات ---------- */
   useEffect(() => {
@@ -113,12 +115,13 @@ export default function BookingClient({ type, id }: { type: Kind; id: string }) 
 
       const [ex, busyRes, auth] = await Promise.all([
         supabase.from('extras').select('*').eq('active', true).order('created_at'),
-        supabase.rpc('busy_ranges', { p_type: type, p_id: id }),
+        fetch(`/api/bookings?type=${type}&id=${encodeURIComponent(id)}`).then(async (response) =>
+          response.ok ? await response.json() as { start_date: string; end_date: string }[] : null).catch(() => null),
         supabase.auth.getUser(),
       ]);
 
       if (!alive) return;
-      if (ex.error || busyRes.error) {
+      if (ex.error || !busyRes) {
         setLoadFailed(true);
         setLoading(false);
         return;
@@ -127,9 +130,13 @@ export default function BookingClient({ type, id }: { type: Kind; id: string }) 
       setExtras(
         ((ex.data ?? []) as any[])
           .filter((e) => !e.applies_to || e.applies_to === type)
+          .filter((e) => !isCar || (
+            !/^(?:private driver|driver|chauffeur)$/i.test(e.name_en.trim()) &&
+            !/^(?:سائق|سواق)(?: خاص)?$/.test(e.name_ar.trim())
+          ))
           .map((e) => ({ ...e, price_egp: Number(e.price_egp), price_usd: Number(e.price_usd) }))
       );
-      setBusy(((busyRes.data ?? []) as any[]).map((b) => ({ start: b.start_date, end: b.end_date })));
+      setBusy(busyRes.map((range) => ({ start: range.start_date, end: range.end_date })));
 
       const user = auth.data.user;
       setLoggedIn(!!user);
@@ -218,6 +225,8 @@ export default function BookingClient({ type, id }: { type: Kind; id: string }) 
   /* ---------- تأكيد الحجز ---------- */
   async function submit() {
     if (!item || !start || !end) return;
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setError('');
     setSubmitting(true);
 
@@ -231,6 +240,7 @@ export default function BookingClient({ type, id }: { type: Kind; id: string }) 
           start,
           end,
           currency,
+          payment_option: paymentOption,
           extraIds: picked,
           code: discount?.code ?? '',
           name,
@@ -241,20 +251,15 @@ export default function BookingClient({ type, id }: { type: Kind; id: string }) 
       const data = await res.json();
 
       if (!res.ok) {
-        setError(errText(data.error));
-        setSubmitting(false);
+        setError(data.error === 'payment_unavailable' ? payment('unavailable') : errText(data.error));
+      } else {
+        window.location.assign(bookingSuccessPath(data.bookingId));
         return;
       }
-
-      if (data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
-        return;
-      }
-
-      setDone({ paymentError: !!data.paymentError, paid: !!data.paid });
     } catch {
       setError(t('err_generic'));
     }
+    submittingRef.current = false;
     setSubmitting(false);
   }
 
@@ -295,40 +300,6 @@ export default function BookingClient({ type, id }: { type: Kind; id: string }) 
         <Link href={backHref} style={{ padding: '0.7rem 1.8rem' }} className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy">
           {isCar ? t('backCars') : t('backApartments')}
         </Link>
-      </div>
-    );
-  }
-
-  if (done) {
-    return (
-      <div className="flex items-center justify-center" style={{ padding: '4rem 1rem', minHeight: '60vh' }}>
-        <div className="w-full max-w-lg rounded-3xl border border-line bg-navy-light text-center shadow-2xl shadow-black/40" style={{ padding: '3rem 1.75rem' }}>
-          <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-3xl text-emerald-300" style={{ marginBlockEnd: '1.25rem' }}>
-            ✓
-          </span>
-          <h1 className="text-2xl font-extrabold text-white" style={{ marginBlockEnd: '0.7rem' }}>
-            {done.paid ? t('successTitle') : t('doneTitle')}
-          </h1>
-          <p className="leading-8 text-muted" style={{ marginBlockEnd: '1.75rem' }}>
-            {done.paid ? t('successText') : done.paymentError ? t('paymentErrorText') : t('doneText')}
-          </p>
-          <div className="flex flex-wrap justify-center gap-3">
-            {!done.paid && (
-              <a
-                href={`${WHATSAPP_URL}?text=${encodeURIComponent(`${t('doneWaMessage')} ${itemName} (${start} → ${end})`)}`}
-                target="_blank"
-                rel="noreferrer"
-                style={{ padding: '0.7rem 1.8rem' }}
-                className="rounded-xl bg-[#25d366] font-bold text-white transition hover:brightness-110"
-              >
-                {t('doneWhatsapp')}
-              </a>
-            )}
-            <Link href="/" style={{ padding: '0.7rem 1.8rem' }} className="rounded-xl border border-gold font-bold text-gold transition hover:bg-gold hover:text-navy">
-              {t('backHome')}
-            </Link>
-          </div>
-        </div>
       </div>
     );
   }
@@ -489,6 +460,9 @@ export default function BookingClient({ type, id }: { type: Kind; id: string }) 
             <span className="text-2xl font-extrabold text-gold-light">{fmt(totals.total)}</span>
           </div>
 
+          <PaymentOptions total={totals.total} value={paymentOption} onChange={setPaymentOption}
+            format={fmt} disabled={submitting} />
+
           {!loggedIn && (
             <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 text-center" style={{ padding: '0.9rem', marginBlockEnd: '1rem' }}>
               <p className="text-sm text-amber-300" style={{ marginBlockEnd: '0.6rem' }}>{t('loginText')}</p>
@@ -512,7 +486,7 @@ export default function BookingClient({ type, id }: { type: Kind; id: string }) 
             style={{ padding: '0.9rem 1.5rem' }}
             className="w-full rounded-xl bg-linear-to-br from-gold to-gold-light text-lg font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
           >
-            {submitting ? t('processing') : t('payNow')}
+            {submitting ? t('processing') : payment(paymentOption === 'on_arrival' ? 'reserve' : 'continue')}
           </button>
 
           {days === 0 && <p className="text-center text-xs text-muted" style={{ marginBlockStart: '0.7rem' }}>{t('selectDatesHint')}</p>}

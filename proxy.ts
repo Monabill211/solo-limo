@@ -1,6 +1,6 @@
-﻿import { NextResponse, type NextRequest } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
-import { getAdminAccess } from './app/lib/admin-access';
+import { getDashboardAccess } from './app/lib/admin-access';
 
 export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname === '/about') {
@@ -9,7 +9,10 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
 
-  const isLoginPage = request.nextUrl.pathname === '/admin/login';
+  const pathname = request.nextUrl.pathname;
+  const dashboard = pathname === '/owner' || pathname.startsWith('/owner/') ? 'owner' : 'admin';
+  const loginPath = `/${dashboard}/login`;
+  const isLoginPage = pathname === loginPath;
   const isPaymentReturn = request.nextUrl.pathname === '/booking/success';
   const hasPaymentReference =
     /^[a-zA-Z0-9_-]{1,80}$/.test(request.nextUrl.searchParams.get('booking') ?? '') ||
@@ -72,7 +75,7 @@ export async function proxy(request: NextRequest) {
     const path = request.nextUrl.pathname + request.nextUrl.search;
     return redirect(`/login?next=${encodeURIComponent(path)}`);
   }
-  const access = await getAdminAccess(supabase);
+  const access = await getDashboardAccess(supabase);
   const { status } = access;
   if (status === 'unavailable') {
     // A verified user can have refreshed cookies even when the profiles query fails.
@@ -85,12 +88,16 @@ export async function proxy(request: NextRequest) {
     });
     return withSessionCookies(unavailable, preserveSession);
   }
-  if (isLoginPage) return status === 'admin' ? redirect('/admin', undefined, true) : forward(status === 'forbidden');
-  if (status === 'admin') return forward(true);
-  if (status === 'forbidden') return redirect('/admin/login', 'forbidden', true);
-  return redirect('/admin/login');
+  if (status === 'signed-out') return isLoginPage ? forward(false) : redirect(loginPath);
+  if (access.role === 'admin' || access.role === 'owner') {
+    return !isLoginPage && access.role === dashboard
+      ? forward(true)
+      : redirect(`/${access.role}`, undefined, true);
+  }
+  if (isLoginPage) return forward(true);
+  return redirect(loginPath, 'forbidden', true);
 }
 
 export const config = {
-  matcher: ['/about', '/admin/:path*', '/booking/success'],
+  matcher: ['/about', '/admin/:path*', '/owner/:path*', '/booking/success'],
 };

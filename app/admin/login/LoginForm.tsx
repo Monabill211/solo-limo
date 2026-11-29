@@ -7,7 +7,7 @@ import { createClient } from '../../lib/supabase/client';
 const inputClass =
   'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted transition focus:border-gold focus:shadow-lg focus:shadow-gold/10 focus:outline-none';
 
-export default function AdminLoginForm({ reason }: { reason?: string }) {
+export default function AdminLoginForm({ reason, owner = false }: { reason?: string; owner?: boolean }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
@@ -26,7 +26,7 @@ export default function AdminLoginForm({ reason }: { reason?: string }) {
       const { data, error } = await createClient().auth.signInWithPassword({ email: email.trim(), password });
       if (error) throw error;
       if (!data.user) throw new Error('تعذّر تحميل الحساب.');
-      window.location.replace('/admin');
+      window.location.replace(owner ? '/owner' : '/admin');
     } catch (error) {
       setError(error instanceof Error ? error.message : 'حصل خطأ، حاول مرة تانية.');
       setLoading(false);
@@ -58,9 +58,9 @@ export default function AdminLoginForm({ reason }: { reason?: string }) {
           style={{ padding: '2rem 1.75rem' }}
         >
           <div className="text-center">
-            <h1 className="text-2xl font-extrabold text-gold">دخول لوحة التحكم</h1>
+            <h1 className="text-2xl font-extrabold text-gold">{owner ? 'دخول لوحة المالك' : 'دخول لوحة التحكم'}</h1>
             <p className="text-sm text-muted" style={{ marginBlockStart: '0.4rem' }}>
-              للمدير فقط. سجّل دخولك للمتابعة.
+              {owner ? 'سجّل دخولك بحساب المالك للمتابعة.' : 'للمدير فقط. سجّل دخولك للمتابعة.'}
             </p>
           </div>
 

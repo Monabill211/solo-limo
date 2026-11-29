@@ -44,6 +44,7 @@ const GROUPS = [
       { href: '/admin/apartments', key: 'apartments' },
       { href: '/admin/extras', key: 'extras' },
       { href: '/admin/customers', key: 'customers' },
+      { href: '/admin/owners', key: 'owners' },
     ],
   },
   {
@@ -205,7 +206,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                       {active && (
                         <span className="absolute inset-y-2 right-0 w-1 rounded-full bg-gold" />
                       )}
-                      {t(item.key)}
+                      {item.key === 'owners' ? 'الملاك' : t(item.key)}
                     </Link>
                   );
                 })}

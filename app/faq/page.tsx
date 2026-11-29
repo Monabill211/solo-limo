@@ -19,7 +19,6 @@ const QUESTIONS: { n: number; cat: Exclude<Cat, 'all'> }[] = [
   { n: 7, cat: 'payment' },
   { n: 8, cat: 'payment' },
   { n: 9, cat: 'cars' },
-  { n: 10, cat: 'cars' },
   { n: 11, cat: 'cars' },
   { n: 12, cat: 'apartments' },
   { n: 13, cat: 'apartments' },

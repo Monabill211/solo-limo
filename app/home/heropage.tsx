@@ -3,7 +3,13 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { Cinzel } from 'next/font/google';
 
+const brand = Cinzel({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  variable: '--font-brand',
+});
 const WHATSAPP_URL = 'https://wa.me/201044443195';
 
 const SERVICES = [
@@ -48,8 +54,19 @@ export default function HeroPage() {
       >
         {/* ---------- الكلام ---------- */}
         <div className="max-w-2xl">
-
-          <h1
+<h2
+  className="brand-title text-5xl md:text-7xl font-bold text-center"
+  style={{
+    marginBottom: 45,
+    padding: '0 0.15em',
+    fontFamily: 'var(--font-brand)',
+    fontStyle: 'italic',
+    letterSpacing: '0.04em',
+  }}
+>
+  Solo Limo
+</h2> 
+     <h1
             className="text-4xl font-extrabold leading-tight text-white md:text-6xl md:leading-tight"
             style={{ marginBlockEnd: '1.25rem' }}
           >

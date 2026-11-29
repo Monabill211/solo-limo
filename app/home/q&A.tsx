@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 const WHATSAPP_URL = 'https://wa.me/201044443195';
-const ITEMS = [1, 2, 3, 4, 5, 6, 7, 8];
+const ITEMS = [1, 3, 4, 5, 6, 7, 8];
 
 export default function FaqSection() {
   const t = useTranslations('Faq');

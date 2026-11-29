@@ -1,9 +1,10 @@
 'use client';
 
+import { createClient } from '../../lib/supabase/client';
 import { useEffect, useRef, useState } from 'react';
 import { catalogError, catalogImageAccept, isCatalogMoney, newCatalogId, saveCatalogRecord, uploadCatalogImages } from '../../lib/supabase/admin-catalog';
 
-export type ApartmentRow = {
+type ApartmentFields = {
   id: string;
   name_ar: string;
   name_en: string;
@@ -15,9 +16,18 @@ export type ApartmentRow = {
   max_guests: number | null;
   amenities: string[];
   images: string[];
+  active: boolean;
+};
+
+export type OwnerApartmentRow = ApartmentFields & {
+  owner_price_egp: number | null;
+  owner_price_usd: number | null;
+};
+
+export type ApartmentRow = OwnerApartmentRow & {
+  owner_id: string | null;
   price_egp: number;
   price_usd: number;
-  active: boolean;
   cost_egp: number | null;
 };
 
@@ -70,19 +80,24 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-const money = (n: number) =>
-  new Intl.NumberFormat('ar-EG', { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 }).format(n);
+const money = (n: number, currency = 'EGP', fractionDigits = 0) =>
+  new Intl.NumberFormat('ar-EG', { style: 'currency', currency, maximumFractionDigits: fractionDigits }).format(n);
 
 export default function ApartmentForm({
   initial,
+  ownerId,
   onClose,
   onSaved,
 }: {
-  initial: ApartmentRow | null;
+  initial: ApartmentRow | OwnerApartmentRow | null;
+  ownerId?: string;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const isEdit = !!initial;
+  const adminApartment = initial && 'owner_id' in initial ? initial : null;
+  const apartmentOwnerId = ownerId ?? adminApartment?.owner_id;
+  const ownerPricing = !!apartmentOwnerId;
 
   const [f, setF] = useState({
     name_ar: initial?.name_ar ?? '',
@@ -91,9 +106,9 @@ export default function ApartmentForm({
     location_en: initial?.location_en ?? '',
     bedrooms: initial?.bedrooms?.toString() ?? '',
     max_guests: initial?.max_guests?.toString() ?? '',
-    price_egp: initial?.price_egp?.toString() ?? '',
-    price_usd: initial?.price_usd?.toString() ?? '',
-    cost_egp: initial?.cost_egp?.toString() ?? '',
+    nightlyEgp: (ownerPricing ? initial?.owner_price_egp : adminApartment?.price_egp)?.toString() ?? '',
+    nightlyUsd: (ownerPricing ? initial?.owner_price_usd : adminApartment?.price_usd)?.toString() ?? '',
+    cost_egp: ownerPricing ? '' : adminApartment?.cost_egp?.toString() ?? '',
     description_ar: initial?.description_ar ?? '',
     description_en: initial?.description_en ?? '',
     active: initial?.active ?? true,
@@ -158,13 +173,13 @@ export default function ApartmentForm({
     if (busy.current) return;
     setError('');
 
-    const priceEgp = Number(f.price_egp);
-    const priceUsd = Number(f.price_usd);
+    const priceEgp = Number(f.nightlyEgp);
+    const priceUsd = Number(f.nightlyUsd);
     const cost = f.cost_egp.trim() === '' ? null : Number(f.cost_egp);
 
     if (!f.name_ar.trim() || !f.name_en.trim())
       return setError('اكتب اسم الشقة بالعربي والإنجليزي.');
-    if (f.price_egp === '' || f.price_usd === '' || !isCatalogMoney(priceEgp) || !isCatalogMoney(priceUsd))
+    if (f.nightlyEgp === '' || f.nightlyUsd === '' || !isCatalogMoney(priceEgp) || !isCatalogMoney(priceUsd))
       return setError('اكتب سعر الليلة بالجنيه وبالدولار.');
     if (cost !== null && !isCatalogMoney(cost))
       return setError('تكلفة الليلة لازم تكون رقم صحيح.');
@@ -187,8 +202,6 @@ export default function ApartmentForm({
       max_guests,
       amenities,
       images,
-      price_egp: priceEgp,
-      price_usd: priceUsd,
       active: f.active,
     };
 
@@ -196,7 +209,20 @@ export default function ApartmentForm({
     setSaving(true);
     try {
       recordId.current ??= newCatalogId();
-      const error = await saveCatalogRecord('apartments', recordId.current, isEdit, payload, cost);
+      let error: string;
+      if (apartmentOwnerId) {
+        const apartments = createClient().from('apartments');
+        const ownerPayload = { ...payload, owner_price_egp: priceEgp, owner_price_usd: priceUsd };
+        const result = isEdit
+          ? await apartments.update({ ...ownerPayload, updated_at: new Date().toISOString() })
+            .eq('id', recordId.current).eq('owner_id', apartmentOwnerId).select('id').single()
+          : await apartments.insert({ ...ownerPayload, id: recordId.current, owner_id: apartmentOwnerId }).select('id').single();
+        error = result.error ? catalogError(result.error) : '';
+      } else {
+        error = await saveCatalogRecord('apartments', recordId.current, isEdit, {
+          ...payload, price_egp: priceEgp, price_usd: priceUsd,
+        }, cost);
+      }
       if (error) setError(error);
       else onSaved();
     } catch (error) {
@@ -208,7 +234,7 @@ export default function ApartmentForm({
   }
 
   const profit =
-    f.price_egp !== '' && f.cost_egp !== '' ? Number(f.price_egp) - Number(f.cost_egp) : null;
+    f.nightlyEgp !== '' && f.cost_egp !== '' ? Number(f.nightlyEgp) - Number(f.cost_egp) : null;
 
   const customAmenities = amenities.filter((a) => !(a in AMENITIES));
 
@@ -313,50 +339,54 @@ export default function ApartmentForm({
             </div>
           </Section>
 
-          <Section title="الأسعار والتكلفة (لليلة الواحدة)">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="السعر بالجنيه *">
+          <Section title={ownerPricing ? "الأسعار (لليلة الواحدة)" : "الأسعار والتكلفة (لليلة الواحدة)"}>
+            <div className={`grid gap-4 ${ownerPricing ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
+              <Field label={ownerId ? 'سعرك في الليلة بالجنيه *' : ownerPricing ? 'سعر المالك في الليلة بالجنيه *' : 'السعر بالجنيه *'}
+                hint={!ownerId && adminApartment?.owner_id ? `سعر الموقع الحالي ${money(adminApartment.price_egp, 'EGP', 2)}` : undefined}>
                 <input
                   type="number"
                   dir="ltr"
                   min={0}
                   step="0.01"
-                  value={f.price_egp}
-                  onChange={(e) => set('price_egp', e.target.value)}
+                  value={f.nightlyEgp}
+                  onChange={(e) => set('nightlyEgp', e.target.value)}
                   placeholder="3000"
                   style={{ padding: '0.75rem 1rem' }}
                   className={`${inputClass} text-start`}
                 />
               </Field>
-              <Field label="السعر بالدولار *">
+              <Field label={ownerId ? 'سعرك في الليلة بالدولار *' : ownerPricing ? 'سعر المالك في الليلة بالدولار *' : 'السعر بالدولار *'}
+                hint={!ownerId && adminApartment?.owner_id ? `سعر الموقع الحالي ${money(adminApartment.price_usd, 'USD', 2)}` : undefined}>
                 <input
                   type="number"
                   dir="ltr"
                   min={0}
                   step="0.01"
-                  value={f.price_usd}
-                  onChange={(e) => set('price_usd', e.target.value)}
+                  value={f.nightlyUsd}
+                  onChange={(e) => set('nightlyUsd', e.target.value)}
                   placeholder="65"
                   style={{ padding: '0.75rem 1rem' }}
                   className={`${inputClass} text-start`}
                 />
               </Field>
-              <Field label="تكلفة الليلة بالجنيه" hint="مخفية عن العملاء، للماليات بس">
-                <input
-                  type="number"
-                  dir="ltr"
-                  min={0}
-                  step="0.01"
-                  value={f.cost_egp}
-                  onChange={(e) => set('cost_egp', e.target.value)}
-                  placeholder="1500"
-                  style={{ padding: '0.75rem 1rem' }}
-                  className={`${inputClass} text-start`}
-                />
-              </Field>
+              {!ownerPricing && (
+                <Field label="تكلفة الليلة بالجنيه" hint="مخفية عن العملاء، للماليات بس">
+                  <input
+                    type="number"
+                    dir="ltr"
+                    min={0}
+                    step="0.01"
+                    value={f.cost_egp}
+                    onChange={(e) => set('cost_egp', e.target.value)}
+                    placeholder="1500"
+                    style={{ padding: '0.75rem 1rem' }}
+                    className={`${inputClass} text-start`}
+                  />
+                </Field>
+              )}
             </div>
 
-            {profit !== null && !Number.isNaN(profit) && (
+            {!ownerPricing && profit !== null && !Number.isNaN(profit) && (
               <p
                 className={`rounded-xl border text-sm font-bold ${
                   profit >= 0

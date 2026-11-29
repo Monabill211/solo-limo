@@ -33,9 +33,6 @@ const badgeClass =
 
 const HIGHLIGHTS = [
   {
-    key: 'hl1',
-  },
-  {
     key: 'hl2',
   },
   {

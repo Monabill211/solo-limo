@@ -68,7 +68,7 @@ export default function ServiceCards() {
               </p>
 
               <ul className="relative flex flex-col gap-2.5" style={{ marginBlockEnd: '2rem' }}>
-                {[1, 2, 3].map((n) => (
+                {(s.key === 'cars' ? [1, 3] : [1, 2, 3]).map((n) => (
                   <li key={n} className="flex items-center gap-2.5 text-white/85">
                     <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
                     {t(`${s.key}F${n}`)}

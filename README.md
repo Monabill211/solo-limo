@@ -45,9 +45,15 @@ returning p.id, p.role;
 
 Expect one returned row before opening `/admin/login`. The signup trigger always creates customer profiles first. Set the production exchange rate in the dashboard before accepting USD bookings. The fresh schema starts with a rate of 50 EGP per USD.
 
+### Booking payment test mode
+
+Set `PAYMENT_MODE=mock` in `.env.local` and restart Next.js to enable simulated full and deposit payments in a test environment. Use fictional card details. The mock route receives only the booking ID. With the variable unset, the mock endpoint returns 404 and new bookings can use pay-on-arrival. Use `/admin/bookings` to record cash balances.
+
+The configured Supabase project must already have the payment option, amount paid, generated balance, and the `deposit_paid` and `reserved` statuses. The app uses the existing `create_booking` RPC for pricing, discounts, and the initial inventory hold, then finalizes the payment option before returning the booking ID. The existing Paymob webhook stays available for historical checkouts. When restoring Paymob checkout, update its settlement transaction to set `amount_paid` and choose `paid` or `deposit_paid` from `payment_option`.
+
 ### Verify before opening bookings
 
-Test in the target Supabase project with designated admin and customer accounts. Check signup and session refresh, customer isolation, listing and image CRUD, two overlapping car or apartment requests, a one-use discount, and the booking's finance record. Use Paymob sandbox credentials for checkout and signed callback tests. Without Paymob credentials, the app keeps bookings on its existing manual payment flow.
+Use designated admin and customer accounts to check signup, session refresh, customer isolation, listing and image CRUD, overlapping car and apartment dates, a one-use discount, and the booking finance record. Test each payment option in EGP and USD, then record the outstanding deposit and arrival balances from the admin bookings page.
 
 ## Learn More
 

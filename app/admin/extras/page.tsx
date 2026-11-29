@@ -38,7 +38,6 @@ const inputClass =
   'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted/60 transition focus:border-gold focus:shadow-lg focus:shadow-gold/10 focus:outline-none';
 
 const STARTERS = [
-  { name_ar: 'سائق خاص', name_en: 'Private driver', applies_to: 'car', per_day: true, price_egp: 1000, price_usd: 21, cost: 500 },
   { name_ar: 'كرسي أطفال', name_en: 'Child seat', applies_to: 'car', per_day: true, price_egp: 100, price_usd: 2, cost: 30 },
   { name_ar: 'استقبال من المطار', name_en: 'Airport pickup', applies_to: null, per_day: false, price_egp: 800, price_usd: 17, cost: 400 },
   { name_ar: 'تنظيف إضافي', name_en: 'Extra cleaning', applies_to: 'apartment', per_day: false, price_egp: 300, price_usd: 7, cost: 120 },
@@ -174,10 +173,10 @@ function ExtraForm({
             <h3 className="font-bold text-gold">الاسم</h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="الاسم (عربي) *">
-                <input value={f.name_ar} onChange={(e) => set('name_ar', e.target.value)} placeholder="سائق خاص" style={{ padding: '0.75rem 1rem' }} className={inputClass} />
+                <input value={f.name_ar} onChange={(e) => set('name_ar', e.target.value)} style={{ padding: '0.75rem 1rem' }} className={inputClass} />
               </Field>
               <Field label="الاسم (إنجليزي) *">
-                <input dir="ltr" value={f.name_en} onChange={(e) => set('name_en', e.target.value)} placeholder="Private driver" style={{ padding: '0.75rem 1rem' }} className={`${inputClass} text-start`} />
+                <input dir="ltr" value={f.name_en} onChange={(e) => set('name_en', e.target.value)} style={{ padding: '0.75rem 1rem' }} className={`${inputClass} text-start`} />
               </Field>
             </div>
           </section>
@@ -223,7 +222,7 @@ function ExtraForm({
                   {noPerDay
                     ? 'خدمة المطار بتكون ليوم واحد، فالإضافة بتتحسب مرة.'
                     : f.per_day
-                      ? 'السعر بيتضرب في عدد الأيام أو الليالي (زي السائق).'
+                      ? 'السعر بيتضرب في عدد الأيام أو الليالي.'
                       : 'السعر بيتحسب مرة واحدة على الحجز كله.'}
                 </span>
               </span>
@@ -432,7 +431,7 @@ export default function AdminExtrasPage() {
         <div>
           <h1 className="text-2xl font-extrabold text-white md:text-3xl">الإضافات</h1>
           <p className="text-muted" style={{ marginBlockStart: '0.25rem' }}>
-            خدمات إضافية (سائق، كرسي أطفال...) بتظهر للعميل أثناء الحجز وبتتضاف على الإجمالي.
+            خدمات إضافية (كرسي أطفال...) بتظهر للعميل أثناء الحجز وبتتضاف على الإجمالي.
           </p>
         </div>
 

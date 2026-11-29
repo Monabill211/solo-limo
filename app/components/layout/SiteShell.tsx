@@ -1,7 +1,6 @@
 'use client';
 
-// بيخفي هيدر وفوتر الموقع من كل صفحات الداش بورد (/admin)
-// الداش بورد ليه هيدر وقائمة خاصين بيه
+// لوحات التحكم لها قوائم خاصة بها.
 
 import { usePathname } from 'next/navigation';
 
@@ -14,9 +13,10 @@ export default function SiteShell({
   footer: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const isAdmin = usePathname().startsWith('/admin');
+  const pathname = usePathname();
+  const isDashboard = /^\/(admin|owner)(\/|$)/.test(pathname);
 
-  if (isAdmin) return <>{children}</>;
+  if (isDashboard) return <>{children}</>;
 
   return (
     <>
