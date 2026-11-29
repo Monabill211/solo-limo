@@ -4,12 +4,12 @@ import Link from 'next/link';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { bookingTypes, type BookingType } from '@/app/lib/booking-details';
-import { orderSuccessPath, type PaymentOption, type PendingCardBooking } from '@/app/lib/booking-payment';
+import { amountDueNow, orderSuccessPath, type PaymentOption, type PendingCardBooking } from '@/app/lib/booking-payment';
 import { allocateOrderDiscount, bookingSubtotal, toCents, type Discount } from '@/app/lib/pricing';
 import { diffDays } from '@/app/lib/dates';
 import { useCurrency } from '@/app/providers/CurrencyProvider';
 import { createClient } from '@/app/lib/supabase/client';
-import BookingDetails, { type CartItem, priceIn } from './BookingDetails';
+import BookingDetails, { type CartItem, priceIn, zoneRateIn } from './BookingDetails';
 import BookingItemDetails from './BookingItemDetails';
 import MockCardForm from './MockCardForm';
 import PaymentOptions from './PaymentOptions';
@@ -30,6 +30,7 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
   const locale = useLocale() === 'ar' ? 'ar' : 'en';
   const format = useFormatter();
   const { currency: siteCurrency } = useCurrency();
+  const [detailReady, setDetailReady] = useState(type !== 'car');
   const [detailTotal, setDetailTotal] = useState(0);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [ready, setReady] = useState(false);
@@ -44,8 +45,11 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
   const [card, setCard] = useState<PendingCardBooking | null>(null);
-  const currency = cart[0]?.currency ?? siteCurrency;
+  const currency = cart.find((item) => item.type !== 'hotel' &&
+    (!item.unitPrices || (item.zone_id && !item.zoneRates)))?.currency ?? siteCurrency;
+  const zoneRate = (item: CartItem) => item.zoneRates ? zoneRateIn(item.zoneRates, currency) : item.zoneFee;
   const priced = cart.some((item) => item.type !== 'hotel');
+  const showCard = step === 4 && !!(card || (priced && option !== 'on_arrival' && loggedIn));
   const fmt = (amount: number) => format.number(amount, { style: 'currency', currency });
   const errorText = (key: string) => t.has(`err_${key}`) ? t(`err_${key}`) :
     b.has(`err_${key}`) ? b(`err_${key}`) :
@@ -58,10 +62,12 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
       const { data } = await db.auth.getUser();
       if (!alive) return;
       try {
-        const stored: { items: CartItem[]; step?: number } = JSON.parse(sessionStorage.getItem(storageKey) ?? '{"items":[]}');
+        const stored: { items: CartItem[]; step?: number; discount?: Coupon | null } = JSON.parse(sessionStorage.getItem(storageKey) ?? '{"items":[]}');
         if (Array.isArray(stored.items)) {
+          setDiscount(stored.discount ?? null);
+          setCode(stored.discount?.code ?? '');
           setCart(stored.items.map((item) => ({ ...item, zone_days: item.zone_id ? item.zone_days ?? 1 : null })));
-          if (!type && stored.items.length && stored.step === 3) setStep(3);
+          if (!type && stored.items.length && (stored.step === 3 || stored.step === 4)) setStep(3);
         }
       } catch {
         // An unavailable session store still allows booking on this page.
@@ -79,7 +85,7 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
 
   function save(items: CartItem[], next: number) {
     setCart(items);
-    try { sessionStorage.setItem(storageKey, JSON.stringify({ items, step: next })); } catch {}
+    try { sessionStorage.setItem(storageKey, JSON.stringify({ items, step: next, discount: items.length ? discount : null })); } catch {}
   }
 
   function go(next: number) {
@@ -105,7 +111,7 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
 
   const lines = cart.map((item) => {
     const days = diffDays(item.start, item.end);
-    return bookingSubtotal(item.unit, days, item.zoneFee, item.zone_days ?? 0,
+    return bookingSubtotal(item.unitPrices ? priceIn(item.unitPrices, currency) : item.unit, days, zoneRate(item), item.zone_days ?? 0,
       item.extras.map((extra) => ({ price: priceIn(extra, currency), perDay: extra.per_day })));
   });
   const subtotals = lines.flatMap((line, index) => cart[index].type === 'hotel' ? [] : [line.subtotal]);
@@ -131,6 +137,7 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
       setDiscount(result);
+      try { sessionStorage.setItem(storageKey, JSON.stringify({ items: cart, step: 3, discount: result })); } catch {}
     } catch (cause) {
       setDiscount(null);
       setError(cause instanceof Error ? cause.message : 'booking_failed');
@@ -140,30 +147,42 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
     }
   }
 
-  async function submit() {
-    if (step !== 4 || !cart.length || submitting.current || !loggedIn) return;
-    submitting.current = true;
-    setBusy(true);
+  async function createOrder() {
     setError('');
     try {
       const response = await fetch('/api/bookings', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          items: cart,
+          items: cart.map((item) => ({ ...item, currency })),
           payment_option: priced ? option : 'on_arrival', discount_code: priced ? discount?.code : undefined,
         }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
       save([], 1);
-      if (priced && option !== 'on_arrival') {
-        window.history.replaceState(null, '', orderSuccessPath(result.order_id));
-        setCard({ orderId: result.order_id, currency: result.currency, amount_due_now: result.amount_due_now });
-      } else {
-        window.location.assign(orderSuccessPath(result.order_id));
-      }
+      return { orderId: result.order_id, currency: result.currency, amount_due_now: result.amount_due_now } as PendingCardBooking;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'booking_failed');
+      return null;
+    }
+  }
+
+  async function prepareCard() {
+    const order = await createOrder();
+    if (order) {
+      window.history.replaceState(null, '', orderSuccessPath(order.orderId));
+      setCard(order);
+    }
+    return order;
+  }
+
+  async function submit() {
+    if ((step !== 4 && !(step === 3 && !priced)) || !cart.length || submitting.current || !loggedIn) return;
+    submitting.current = true;
+    setBusy(true);
+    try {
+      const order = await createOrder();
+      if (order) window.location.assign(orderSuccessPath(order.orderId));
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -171,7 +190,7 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
   }
 
   if (!ready) return <p role="status" style={spacing}>{b('processing')}</p>;
-  const nextLabel = step === 4 && !priced ? t('sendHotel') : step === 4 && option === 'on_arrival' ? p('reserve') : t('next');
+  const nextLabel = step === 3 && !priced ? t('sendHotel') : step === 4 && option === 'on_arrival' ? p('reserve') : t('next');
   return (
     <main className="flex w-full max-w-3xl flex-col gap-5" style={{ marginInline: 'auto', padding: '1.5rem 1rem 2rem' }}>
       <ol className="grid grid-cols-4 gap-2 text-center text-xs sm:text-sm" aria-label={t('steps')}>
@@ -196,7 +215,7 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
         <BookingDetails key={editing?.key ?? `${detailType}:${detailId}`} type={detailType} id={detailId}
           currency={currency} initial={editing} contact={contact} onSave={saveItem}
           onBack={() => { setEditKey(undefined); go(cart.length ? 3 : 1); }}
-          onEstimate={setDetailTotal} errorText={errorText} />
+          onEstimate={setDetailTotal} onReady={setDetailReady} errorText={errorText} />
       )}
 
       {step === 3 && (
@@ -208,10 +227,11 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
                 <h2 className="font-bold">{item.label[locale]}</h2>
                 <strong className="text-gold-light">{item.type === 'hotel' ? t('hotelFollowUp') : fmt((lines[index].subtotal - lineDiscounts[index]) / 100)}</strong>
               </div>
-              <p dir="ltr" className="text-start text-sm text-muted">{item.start}{item.type !== 'airport' ? ` → ${item.end}` : ` · ${item.time}`}</p>
+              <p dir="ltr" className="text-start text-sm text-muted">{item.start}{(item.type === 'airport' || (item.type === 'car' && item.trip_type && item.trip_type !== 'daily') ? '' : ` → ${item.end}`) + (item.time ? ` · ${item.time}` : '')}</p>
               <BookingItemDetails item={item} />
+              {item.type === 'airport' && <button type="button" className="self-start text-gold-light underline" onClick={() => go(1)}>{t('addTransfer')}</button>}
               {item.extras.map((extra) => <p className="text-sm text-muted" key={extra.id}>{locale === 'ar' ? extra.name_ar : extra.name_en}</p>)}
-              {item.zone_days !== null && <p className="text-sm text-gold-light">{item.zoneLabel?.[locale] ?? t('outsideCairo')} · {t('zoneFeeBreakdown', { fee: fmt(item.zoneFee), days: item.zone_days, total: fmt(lines[index].zoneFee / 100) })}</p>}
+              {item.zone_days !== null && <p className="text-sm text-gold-light">{item.zoneLabel?.[locale] ?? t('outsideCairo')} · {t('zoneFeeBreakdown', { fee: fmt(zoneRate(item)), days: item.zone_days, total: fmt(lines[index].zoneFee / 100) })}</p>}
               {lineDiscounts[index] > 0 && <p className="text-sm text-gold-light">{b('discountLine')} · −{fmt(lineDiscounts[index] / 100)}</p>}
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={outline} style={spacing} disabled={busy} onClick={() => { setEditKey(item.key); go(2); }}>{t('edit')}</button>
@@ -244,20 +264,24 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
 
       {step === 4 && <section className={`flex flex-col gap-3 ${panel}`} style={spacing}>
         <h1 className="text-xl font-bold text-gold">{card ? p('cardTitle') : t('payment')}</h1>
-        {card ? <><MockCardForm {...card} /><Link href={orderSuccessPath(card.orderId)} className="text-sm text-gold-light underline">{t('viewOrder')}</Link></> :
-          priced ? <PaymentOptions total={total} value={option} onChange={setOption} format={fmt} disabled={busy} onlineAvailable={mock} /> :
-            <p className="text-muted">{t('hotelFollowUp')}</p>}
+        {!card && <PaymentOptions total={total} value={option} onChange={setOption} format={fmt} disabled={busy} onlineAvailable={mock} />}
+        {showCard && <MockCardForm orderId={card?.orderId} currency={card?.currency ?? currency}
+          amount_due_now={card?.amount_due_now ?? amountDueNow(total, option)} formId={card ? undefined : 'booking-card'}
+          prepareOrder={prepareCard} onBusyChange={setBusy} />}
+        {card && <Link href={orderSuccessPath(card.orderId)} className="text-sm text-gold-light underline">{t('viewOrder')}</Link>}
         {!card && <button type="button" className="self-start text-gold-light underline" disabled={busy} onClick={() => go(3)}>{t('review')}</button>}
       </section>}
 
-      {step === 4 && !loggedIn && <Link className={outline} style={spacing} href="/login?next=%2Fbooking">{b('loginBtn')}</Link>}
+      {(step === 4 || (step === 3 && !priced)) && !loggedIn && <Link className={outline} style={spacing} href="/login?next=%2Fbooking">{b('loginBtn')}</Link>}
       {error && <p role="alert" className="text-gold-light">{errorText(error)}</p>}
       {!card && (
         <footer className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/40 bg-navy" style={{ padding: '0.7rem 1rem max(0.7rem, env(safe-area-inset-bottom))' }}>
           <strong className="text-gold-light">{b('total')} · {fmt(step === 2 ? (subtotal - (editing ? lines[cart.indexOf(editing)].subtotal : 0) + toCents(detailTotal)) / 100 : total)}</strong>
-          {step === 2 ? <button type="submit" form="booking-details" className={action} style={spacing}>{t('next')}</button> :
-            <button type="button" className={action} style={spacing} disabled={busy || !cart.length || (step === 4 && !loggedIn)}
-              onClick={() => step === 4 ? void submit() : go(step === 1 ? 3 : 4)}>
+          {step === 2 ? <button type="submit" form="booking-details" disabled={!detailReady} className={action} style={spacing}>{t('next')}</button> :
+            showCard ? <button type="submit" form="booking-card" className={action} style={spacing} disabled={busy}>
+              {busy ? p('processing') : p('payAmount', { amount: fmt(amountDueNow(total, option)) })}
+            </button> : <button type="button" className={action} style={spacing} disabled={busy || !cart.length || ((step === 4 || (step === 3 && !priced)) && !loggedIn)}
+              onClick={() => step === 4 || (step === 3 && !priced) ? void submit() : go(step === 1 ? 3 : 4)}>
               {busy ? b('processing') : step === 1 ? t('review') : nextLabel}
             </button>}
         </footer>

@@ -1,8 +1,11 @@
-﻿import { countries } from '@/lib/countries';
-import { roomTypes, safeLocation, visaStatuses } from './booking-details';
+﻿import { localizeAirport } from './airports';
+import { countries } from './countries';
+import { isTripType, roomTypes, safeLocation, visaStatuses } from './booking-details';
 
 export type BookingSummaryDetails = {
   type: string;
+  trip_type?: string | null;
+  airport_name?: string | null;
   name?: string | null;
   phone?: string | null;
   notes?: string | null;
@@ -23,6 +26,16 @@ export type BookingSummaryDetails = {
   flight?: string | null;
 };
 
+export function bookingRoute(item: BookingSummaryDetails, empty: string, locale: 'ar' | 'en' = 'ar') {
+  const link = item.pickup_location_url && safeLocation(item.pickup_location_url) ? item.pickup_location_url : '';
+  const arrival = item.trip_type === 'arrival';
+  const from = item.pickup_address || (!arrival && link) || empty;
+  const to = item.dropoff_address || (arrival && link) || empty;
+  if (arrival) return `${localizeAirport(item.airport_name || from, locale)} → ${to}`;
+  if (item.trip_type === 'departure') return `${from} → ${localizeAirport(item.airport_name || to, locale)}`;
+  return `${from} → ${to}`;
+}
+
 type Translate = (key: string) => string;
 export function bookingDetailLines(item: BookingSummaryDetails, locale: 'ar' | 'en', order: Translate, booking: Translate) {
   const trip = item.type === 'car' || item.type === 'airport';
@@ -30,10 +43,13 @@ export function bookingDetailLines(item: BookingSummaryDetails, locale: 'ar' | '
   const lines = [
     { label: booking('name'), value: item.name },
     { label: booking('phone'), value: item.phone },
+    { label: order('tripType'), value: isTripType(item.trip_type) ? order(item.trip_type) : undefined },
+    { label: order('route'), value: item.type === 'car' ? bookingRoute(item, '—', locale) : undefined },
+    { label: order('airport_name'), value: item.airport_name ? localizeAirport(item.airport_name, locale) : undefined },
     { label: order('flight'), value: item.flight },
-    { label: order('pickup_address'), value: item.pickup_address },
-    { label: order('pickup_location_url'), value: location, href: location },
-    { label: order('dropoff_address'), value: item.dropoff_address },
+    { label: order(item.trip_type === 'arrival' ? 'dropoffLocation' : 'pickup_location_url'), value: location, href: location },
+    ...([['pickup_address', item.pickup_address], ['dropoff_address', item.dropoff_address]] as const)
+      .flatMap(([key, address]) => address && safeLocation(address) ? [{ label: order(key), value: address, href: address }] : []),
     { label: order('sign_name'), value: item.sign_name },
     { label: order(item.type === 'hotel' ? 'guests' : 'passengers'), value: item.passengers },
     { label: order('bags'), value: trip ? item.bags : undefined },

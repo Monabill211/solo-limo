@@ -56,8 +56,8 @@ export async function POST(req: Request) {
   const currency = details[0].currency;
   if (details.some((item) => item.currency !== currency)) return fail('bad_currency');
   const priced = details.filter((item) => item.type !== 'hotel');
+  if (!isPaymentOption(body.payment_option)) return fail('bad_payment_option');
   const option = priced.length ? body.payment_option : 'on_arrival';
-  if (!isPaymentOption(option)) return fail('bad_payment_option');
   if (option !== 'on_arrival' && process.env.PAYMENT_MODE !== 'mock') return fail('payment_unavailable', 503);
   if (body.discount_code != null && (typeof body.discount_code !== 'string' || body.discount_code.length > 100)) {
     return fail('discount_invalid');
@@ -126,6 +126,7 @@ export async function POST(req: Request) {
           item_name_ar: catalog?.name_ar ?? item.hotel_name, item_name_en: catalog?.name_en ?? item.hotel_name,
           hotel_name: item.hotel_name || null, room_type: item.room_type || null, rooms: item.rooms,
           start_date: item.start, end_date: item.end, passengers: item.passengers,
+          trip_type: item.trip_type, airport_name: item.airport_name || null,
           flight_number: item.flight || null, service_time: item.time || null,
           customer_name: item.name, customer_phone: item.phone, notes: item.notes || null,
           currency, exchange_rate: rate, unit_price: unit, extras_total: sums.extrasTotal / 100,
@@ -133,7 +134,7 @@ export async function POST(req: Request) {
           zone_id: item.zone_id || null, zone_days: item.zone_days, zone_fee: sums.zoneFee / 100,
           pickup_address: item.pickup_address || null, pickup_location_url: item.pickup_location_url || null,
           dropoff_address: item.dropoff_address || null, sign_name: item.sign_name || null,
-          bags: trip ? item.bags : 0, child_seat: item.child_seat, companions: item.companions,
+          bags: trip ? item.bags ?? 0 : 0, child_seat: item.child_seat, companions: item.companions,
           traveler_country: item.traveler_country || null, visa_status: item.visa_status || null,
           documents_notes: item.documents_notes || null,
         },
@@ -178,7 +179,7 @@ export async function POST(req: Request) {
     }
     const finance = prepared.flatMap((entry) => entry.finance);
     if (finance.length) {
-      const { error } = await admin.from('booking_finance').insert(finance);
+      const { error } = await admin.from('booking_finance').upsert(finance, { onConflict: 'booking_id', ignoreDuplicates: true });
       if (error) throw error;
     }
     if (option === 'on_arrival' && priced.length) {

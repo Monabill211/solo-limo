@@ -5,6 +5,7 @@ import { createClient } from '@/app/lib/supabase/client';
 import type { BookingStatus, PaymentOption } from '@/app/lib/booking-payment';
 import type { BookingType } from '@/app/lib/booking-details';
 import { groupBookings } from '@/app/lib/booking-groups';
+import { tripTypes, type TripType } from '@/app/lib/booking-details';
 import { bookingDetailLines, type BookingSummaryDetails } from '@/app/lib/booking-summary';
 import { round2 } from '@/app/lib/pricing';
 import { AdminBookings as adminText, Booking as bookingText, Order as orderText, Account as accountText, Payment as payment } from '@/messages/ar.json';
@@ -137,6 +138,8 @@ export default function AdminBookingsPage() {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [type, setType] = useState<TypeFilter>('all');
+  const tripLabels = { arrival: 'مشوار وصول', departure: 'مشوار مغادرة', private: 'مشوار خاص', daily: 'إيجار يومي' };
+  const [tripFilter, setTripFilter] = useState<TripType | 'all'>('all');
   const [orderFilter, setOrderFilter] = useState('');
   const [hotelPrice, setHotelPrice] = useState('');
   const [hotelStatus, setHotelStatus] = useState<'reserved' | 'pending'>('reserved');
@@ -187,7 +190,7 @@ export default function AdminBookingsPage() {
           return {
             id: b.id,
             order_id: b.order_id,
-            details: { ...b, type: b.booking_type },
+            details: { ...b, type: b.booking_type, flight: b.flight_number },
             zone_id: b.zone_id,
             zone_days: b.zone_days ?? null,
             zone_fee: Number(b.zone_fee ?? 0),
@@ -364,13 +367,14 @@ export default function AdminBookingsPage() {
     return items.filter((b) => {
       if (status !== 'all' && b.status !== status) return false;
       if (type !== 'all' && b.booking_type !== type) return false;
+      if (tripFilter !== 'all' && b.details.trip_type !== tripFilter) return false;
       if (orderFilter && !b.order_id?.toLowerCase().startsWith(orderFilter.trim().toLowerCase())) return false;
       if (!q) return true;
       return `${ref(b.id)} ${b.customer_name ?? ''} ${b.customer_phone ?? ''} ${b.item_name}`
         .toLowerCase()
         .includes(q);
     });
-  }, [items, query, status, type, orderFilter]);
+  }, [items, query, status, type, orderFilter, tripFilter]);
   const groups = useMemo(() => groupBookings(list), [list]);
 
   const selected = items.find((b) => b.id === selectedId) ?? null;
@@ -483,6 +487,14 @@ export default function AdminBookingsPage() {
           className="w-full rounded-xl border border-line bg-navy-light text-white placeholder:text-muted/60 focus:border-gold focus:outline-none lg:max-w-2xl"
         />
 
+        <label className="grid gap-1 text-sm text-muted lg:max-w-2xl">
+          {orderText.tripType}
+          <select value={tripFilter} onChange={(event) => setTripFilter(event.target.value as TripType | 'all')}
+            className="rounded-xl border border-line bg-navy-light text-white" style={{ padding: '0.6rem 1rem' }}>
+            <option value="all">{adminText.allTrips}</option>
+            {tripTypes.map((trip) => <option key={trip} value={trip}>{tripLabels[trip]}</option>)}
+          </select>
+        </label>
         <label className="grid gap-1 text-sm text-muted lg:max-w-2xl">
           {adminText.filterByOrder}
           <input type="search" dir="ltr" value={orderFilter} maxLength={36} placeholder="AB12CD34"
@@ -737,11 +749,11 @@ export default function AdminBookingsPage() {
               {(selected.booking_type !== 'apartment' || selected.zone_id) && <section className="grid gap-3 rounded-2xl border border-line bg-navy/50" style={{ padding: '1rem 1.1rem' }}>
                 <h3 className="font-bold text-gold">{orderText.details}</h3>
                 <dl className="grid gap-2 sm:grid-cols-2">
-                  {bookingDetailLines(selected.details, 'ar', orderLabel, bookingLabel).map(({ label, value, href }) => <div key={label}>
+                  {bookingDetailLines(selected.details, 'ar', (key) => tripLabels[key as TripType] ?? orderLabel(key), bookingLabel).map(({ label, value, href }) => <div key={label}>
                     <dt className="text-xs text-muted">{label}</dt>
                     <dd className="whitespace-pre-line [overflow-wrap:anywhere]">{href ? <a href={href} target="_blank" rel="noreferrer" className="text-gold-light underline">{value}</a> : value}</dd>
                   </div>)}
-                  {(selected.booking_type === 'car' || selected.booking_type === 'airport') && <>
+                  {selected.booking_type === 'car' && <>
                     <div><dt className="text-xs text-muted">{orderText.zone}</dt><dd>{selected.zone_name ?? (selected.zone_id || selected.zone_fee ? adminText.outsideCairo : orderText.insideCairo)}</dd></div>
                     {selected.zone_days !== null && <div><dt className="text-xs text-muted">{orderText.zoneDays}</dt><dd>{num(selected.zone_days)}</dd></div>}
                     <div><dt className="text-xs text-muted">{orderText.zoneFee}</dt><dd>{money(selected.zone_fee, selected.currency)}</dd></div>

@@ -38,7 +38,7 @@ export default async function BookingSuccessPage({
   if (!orderId && !bookingId) return <Unknown />;
 
   const bookings = db.from('bookings').select(`
-    id,order_id,booking_type,status,item_name_ar,item_name_en,start_date,end_date,service_time,flight_number,
+    id,order_id,booking_type,trip_type,airport_name,status,item_name_ar,item_name_en,start_date,end_date,service_time,flight_number,
     customer_name,customer_phone,notes,pickup_address,pickup_location_url,dropoff_address,sign_name,bags,
     passengers,child_seat,companions,traveler_country,visa_status,documents_notes,hotel_name,room_type,rooms,
     zone_id,zone_days,zone_fee,total,currency,payment_option,amount_paid,balance_due,payments(provider,status)
@@ -61,10 +61,14 @@ export default async function BookingSuccessPage({
     ...item,
     details: { ...item, type: item.booking_type, name: item.customer_name, phone: item.customer_phone, flight: item.flight_number },
     name: (lang === 'ar' ? item.item_name_ar : item.item_name_en) || t(item.booking_type),
-    dates: item.booking_type === 'airport' ? [item.start_date, item.service_time?.slice(0, 5)].filter(Boolean).join(' · ') :
-      `${item.start_date} → ${item.end_date}`,
+    dates: [
+      item.booking_type === 'airport' || (item.booking_type === 'car' && item.trip_type && item.trip_type !== 'daily')
+        ? item.start_date : `${item.start_date} → ${item.end_date}`,
+      item.service_time?.slice(0, 5),
+    ].filter(Boolean).join(' · '),
     zoneSummary: (() => {
-      if (!item.zone_id && item.zone_days == null && !Number(item.zone_fee)) return '';
+      if (item.booking_type !== 'car') return '';
+      if (!item.zone_id && item.zone_days == null && !Number(item.zone_fee)) return `${t('zone')} · ${t('insideCairo')}`;
       const zone = zones.find(({ id }) => id === item.zone_id);
       const name = (lang === 'ar' ? zone?.name_ar : zone?.name_en) ?? t('outsideCairo');
       return [
@@ -86,8 +90,8 @@ export default async function BookingSuccessPage({
     ].filter(Boolean).join('\n')),
   ].join('\n\n'));
 
-  const pending = items.filter((item) => item.status === 'pending');
-  const payable = orderPaymentAmounts(items.flatMap((item) => isPaymentOption(item.payment_option) &&
+  const pending = items.filter((item) => item.status === 'pending' && item.booking_type !== 'hotel');
+  const payable = orderPaymentAmounts(items.flatMap((item) => item.booking_type !== 'hotel' && isPaymentOption(item.payment_option) &&
     item.payment_option !== 'on_arrival' && !item.payments.some((payment) => payment.provider === 'paymob')
       ? [{ ...item, payment_option: item.payment_option }] : []));
   const card = process.env.PAYMENT_MODE === 'mock' && pending.length > 0 &&
@@ -98,7 +102,7 @@ export default async function BookingSuccessPage({
     <main className="flex w-full max-w-3xl flex-col gap-4" style={{ marginInline: 'auto', padding: '2rem 1rem 3rem' }}>
       <h1 className="text-2xl font-bold text-gold">{t('orderCode', { code })}</h1>
       {hotel && <p className="text-muted">{t('hotelFollowUp')}</p>}
-      {primary && <a className={`${gold} self-start`} style={spacing} href={whatsapp} target="_blank" rel="noreferrer">{p('whatsapp')}</a>}
+      <a className={`${primary ? gold : outline} self-start`} style={spacing} href={whatsapp} target="_blank" rel="noreferrer">{p('whatsapp')}</a>
       {items.map((item) => {
         const paid = item.status === 'paid' ? Number(item.total) : Number(item.amount_paid);
         const balance = item.status === 'paid' ? 0 : Number(item.balance_due);
@@ -122,7 +126,6 @@ export default async function BookingSuccessPage({
       </section>}
       {!card && pending.length > 0 && <a href={path} className={`${outline} self-start`} style={spacing}>{b('refreshPayment')}</a>}
       <div className="flex flex-wrap gap-2">
-        {!primary && <a className={outline} style={spacing} href={whatsapp} target="_blank" rel="noreferrer">{p('whatsapp')}</a>}
         <Link href="/" className={outline} style={spacing}>{b('backHome')}</Link>
       </div>
     </main>

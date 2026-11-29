@@ -1,12 +1,14 @@
 'use client';
 
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { countries } from '@/lib/countries';
-import { catalogTables, roomTypes, validateDetails, visaStatuses, type BookingType } from '@/app/lib/booking-details';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { countries } from '@/app/lib/countries';
+import { catalogTables, roomTypes, tripTypes, validateDetails, visaStatuses, type BookingType, type TripType } from '@/app/lib/booking-details';
 import { diffDays, todayISO } from '@/app/lib/dates';
 import { bookingSubtotal, type Currency } from '@/app/lib/pricing';
 import { createClient } from '@/app/lib/supabase/client';
+import Link from 'next/link';
+import AirportSelect from './AirportSelect';
 import RangeCalendar, { type Busy } from './RangeCalendar';
 
 type Named = { name_ar: string; name_en: string };
@@ -17,6 +19,8 @@ type Catalog = { item: Named & Priced; extras: Extra[]; zones: Zone[]; busy: Bus
 type ValidDetails = Exclude<ReturnType<typeof validateDetails>, string>;
 export type CartItem = ValidDetails & {
   key: string; label: { ar: string; en: string }; unit: number; extras: Extra[];
+  unitPrices?: Priced;
+  zoneRates?: { fee_egp: number; fee_usd: number };
   zoneFee: number; // Daily zone rate in the cart currency.
   zoneLabel?: { ar: string; en: string };
 };
@@ -27,22 +31,26 @@ type TextField = 'start' | 'end' | 'name' | 'phone' | 'notes' | 'pickup_address'
 const field = 'w-full min-w-0 rounded-xl border border-line bg-navy text-white focus:border-gold focus:outline-none';
 const spacing = { padding: '0.7rem 0.9rem' };
 const roomLimit = 20;
+export const zoneRateIn = (zone: { fee_egp: number; fee_usd: number }, currency: Currency) =>
+  Number(currency === 'USD' ? zone.fee_usd : zone.fee_egp);
 export const priceIn = (record: Priced, currency: Currency) => Number(currency === 'USD' ? record.price_usd : record.price_egp);
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="flex min-w-0 flex-col gap-2"><span className="text-sm font-bold">{label}</span>{children}</label>;
 }
 
-export default function BookingDetails({ type, id, currency, initial, contact, onSave, onBack, errorText, onEstimate }: {
+export default function BookingDetails({ type, id, currency, initial, contact, onSave, onBack, errorText, onEstimate, onReady }: {
   type: BookingType; id: string; currency: Currency; initial?: CartItem;
   contact: { name: string; phone: string }; onSave: (item: CartItem) => void;
-  onBack: () => void; errorText: (code: string) => string; onEstimate: (total: number) => void;
+  onBack: () => void; errorText: (code: string) => string; onEstimate: (total: number) => void; onReady: (ready: boolean) => void;
 }) {
   const t = useTranslations('Order');
   const b = useTranslations('Booking');
   const locale = useLocale() === 'ar' ? 'ar' : 'en';
   const fmt = useFormatter();
   const [draft, setDraft] = useState<Partial<ValidDetails>>(initial ?? {});
+  const [choosingTrip, setChoosingTrip] = useState(type === 'car' && !initial?.trip_type);
+  const locationRequest = useRef(0);
   const [data, setData] = useState<Catalog | null>(null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -52,20 +60,26 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
   const airport = type === 'airport';
   const car = type === 'car';
   const trip = car || airport;
+  const arrival = draft.trip_type === 'arrival';
+  const departure = draft.trip_type === 'departure';
+  const daily = draft.trip_type === 'daily';
+  const single = airport || (car && !daily);
   const passengers = draft.passengers ?? 1;
   const companions = draft.companions ?? [];
   const selectedExtras = data?.extras.filter((extra) => draft.extraIds?.includes(extra.id)) ?? [];
   const zone = data?.zones.find((entry) => entry.id === draft.zone_id);
-  const zoneFee = zone ? Number(currency === 'USD' ? zone.fee_usd : zone.fee_egp) : 0;
+  const zoneFee = zone ? zoneRateIn(zone, currency) : 0;
   const unit = data ? priceIn(data.item, currency) : 0;
-  const days = airport ? Number(!!draft.start) : draft.start && draft.end ? Math.max(0, diffDays(draft.start, draft.end)) : 0;
-  const maxZoneDays = Math.max(1, airport ? 1 : days);
+  const days = single ? Number(!!draft.start) : draft.start && draft.end ? Math.max(0, diffDays(draft.start, draft.end)) : 0;
+  const maxZoneDays = Math.max(1, days);
   const zoneDays = draft.zone_id ? Math.min(draft.zone_days ?? 1, maxZoneDays) : null;
   const estimate = bookingSubtotal(unit, days, zoneFee, zoneDays ?? 0,
     selectedExtras.map((extra) => ({ price: priceIn(extra, currency), perDay: extra.per_day })));
   const estimated = estimate.subtotal / 100;
 
   useEffect(() => { onEstimate(estimated); }, [estimated, onEstimate]);
+  const ready = (!choosingTrip || !!draft.trip_type) && (hotel || !!data || choosingTrip);
+  useEffect(() => { onReady(ready); }, [ready, onReady]);
 
   useEffect(() => {
     if (type === 'hotel') return;
@@ -77,7 +91,7 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
         const [item, extras, zones, busy] = await Promise.all([
           db.from(catalogTables[type]).select('name_ar,name_en,price_egp,price_usd').eq('id', id).eq('active', true).maybeSingle(),
           db.from('extras').select('id,name_ar,name_en,price_egp,price_usd,per_day,applies_to').eq('active', true).order('created_at'),
-          trip ? db.from('service_zones').select('id,name_ar,name_en,fee_egp,fee_usd').eq('active', true).order('sort_order').order('id') : { data: [], error: null },
+          car ? db.from('service_zones').select('id,name_ar,name_en,fee_egp,fee_usd').eq('active', true).order('sort_order').order('id') : { data: [], error: null },
           airport ? [] : fetch(`/api/bookings?type=${type}&id=${encodeURIComponent(id)}`).then(async (response) => {
             if (response.status === 404) throw new Error('not_found');
             if (!response.ok) throw new Error('booking_failed');
@@ -96,7 +110,7 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
     }
     void load();
     return () => { alive = false; };
-  }, [type, id, trip, airport, car, retry]);
+  }, [type, id, airport, car, retry]);
 
   function change(values: Partial<ValidDetails>) {
     setDraft((previous) => ({ ...previous, ...values }));
@@ -121,23 +135,53 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
   }
 
   function count(key: 'passengers' | 'bags' | 'rooms', label: string, min: number, max: number) {
-    const value = draft[key] === undefined ? min : draft[key];
-    return <Field label={label}>
-      <input type="number" min={min} max={max} step={1} className={field} style={spacing} value={value ?? ''}
-        onChange={(event) => {
-          const next = event.target.value === '' ? null : Number(event.target.value);
-          change(key === 'passengers' ? { passengers: next, companions: companions.slice(0, Math.max(0, (next ?? 1) - 1)) } : { [key]: next });
-        }} />
-    </Field>;
+    const value = draft[key] === undefined ? (airport && key === 'bags' ? null : min) : draft[key];
+    const input = <input aria-label={label} type="number" min={min} max={max} step={1} className={field} style={spacing}
+      value={value ?? ''} onChange={(event) => change({ [key]: event.target.value === '' ? null : Number(event.target.value) })} />;
+    if (key !== 'passengers') return <Field label={label}>{input}</Field>;
+    return <div className="grid gap-2" role="group" aria-label={label}>
+      <span className="text-sm font-bold">{label}</span>
+      <div className="flex items-center gap-2">
+        {([-1, 1] as const).map((delta) => <button type="button" key={delta}
+          aria-label={t(delta < 0 ? 'decreaseCount' : 'increaseCount', { field: label })}
+          disabled={delta < 0 ? (value ?? min) <= min : (value ?? min) >= max}
+          className="h-11 w-11 shrink-0 rounded-xl border border-line text-gold-light disabled:opacity-50"
+          onClick={() => change({ [key]: Math.max(min, Math.min(max, (value ?? min) + delta)) })}>{delta < 0 ? '−' : '+'}</button>)}
+        {input}
+      </div>
+    </div>;
   }
 
-  function locate() {
+  function selectTrip(next: TripType) {
+    if (next === draft.trip_type) return;
+    locationRequest.current++;
+    setLocating(false);
+    const wasAirportTrip = arrival || departure;
+    const isAirportTrip = next === 'arrival' || next === 'departure';
+    change({
+      trip_type: next,
+      pickup_address: arrival || next === 'arrival' ? '' : draft.pickup_address,
+      dropoff_address: departure || next === 'departure' ? '' : draft.dropoff_address,
+      pickup_location_url: arrival !== (next === 'arrival') ? '' : draft.pickup_location_url,
+      airport_name: isAirportTrip ? draft.airport_name : '',
+      airport_code: isAirportTrip ? draft.airport_code : null,
+      flight: isAirportTrip ? draft.flight : '',
+      end: next === 'daily' && !draft.trip_type ? draft.end : '',
+      zone_days: draft.zone_id ? 1 : null,
+      time: arrival !== (next === 'arrival') && wasAirportTrip ? '' : draft.time,
+    });
+  }
+
+  function locate(key: 'pickup_location_url' | 'dropoff_address') {
     if (!navigator.geolocation) { setError('geolocation'); return; }
     setLocating(true);
+    const request = ++locationRequest.current;
     navigator.geolocation.getCurrentPosition(({ coords }) => {
-      change({ pickup_location_url: `https://maps.google.com/?q=${coords.latitude},${coords.longitude}` });
+      if (request !== locationRequest.current) return;
+      change({ [key]: `https://maps.google.com/?q=${coords.latitude},${coords.longitude}` });
       setLocating(false);
     }, () => {
+      if (request !== locationRequest.current) return;
       setError('geolocation');
       setLocating(false);
     }, { timeout: 10000 });
@@ -145,11 +189,16 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (choosingTrip) {
+      if (draft.trip_type) setChoosingTrip(false);
+      return;
+    }
     if (!hotel && !data) return;
     const validated = validateDetails({
       ...draft, zone_days: zoneDays, type, currency, itemId: id, name: draft.name ?? contact.name, phone: draft.phone ?? contact.phone,
       passengers: draft.passengers === undefined ? 1 : draft.passengers,
-      bags: draft.bags === undefined ? 0 : draft.bags, rooms: draft.rooms === undefined ? 1 : draft.rooms,
+      companions: companions.slice(0, Math.max(0, passengers - 1)),
+      bags: draft.bags === undefined && car ? 0 : draft.bags, rooms: draft.rooms === undefined ? 1 : draft.rooms,
     });
     if (typeof validated === 'string') { setError(validated); return; }
     if (validated.zone_id && !zone) { setError('bad_zone'); return; }
@@ -162,6 +211,8 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
       ...validated, key: initial?.key ?? crypto.randomUUID(),
       label: { ar: data?.item.name_ar ?? validated.hotel_name ?? '', en: data?.item.name_en ?? validated.hotel_name ?? '' },
       unit, extras: selectedExtras, zoneFee,
+      unitPrices: data ? { price_egp: data.item.price_egp, price_usd: data.item.price_usd } : undefined,
+      zoneRates: zone ? { fee_egp: zone.fee_egp, fee_usd: zone.fee_usd } : undefined,
       zoneLabel: zone ? { ar: zone.name_ar, en: zone.name_en } : undefined,
     });
   }
@@ -171,13 +222,25 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
   const countryOptions = localizedCountry.filter(([code, name]) => code === draft.traveler_country || !query ||
     [code, name.ar, name.en].some((value) => value.toLowerCase().includes(query)));
   const money = (value: number) => fmt.number(value, { style: 'currency', currency });
+  const locateButton = (key: 'pickup_location_url' | 'dropoff_address') =>
+    <button type="button" className="self-start rounded-xl border border-gold text-gold-light disabled:opacity-50" style={spacing}
+      disabled={locating} onClick={() => locate(key)}>{locating ? b('processing') : t('useLocation')}</button>;
   const title = data ? (locale === 'ar' ? data.item.name_ar : data.item.name_en) : t(type);
 
   return (
     <form id="booking-details" onSubmit={save} noValidate className="flex flex-col gap-5 rounded-2xl border border-line bg-navy-light" style={{ padding: '1rem' }}>
       <button type="button" onClick={onBack} className="self-start font-bold text-gold-light underline">{t('back')}</button>
       <h1 className="text-xl font-bold text-gold">{title}</h1>
-      {!hotel && !data ? (
+      {car && <Link href="/cars" className="self-start text-gold-light underline">{t('changeCar')}</Link>}
+      {choosingTrip ? <fieldset className="grid gap-3">
+        <legend className="font-bold text-gold" style={{ marginBlockEnd: '0.75rem' }}>{t('tripType')}</legend>
+        {tripTypes.map((kind) => <label key={kind} style={spacing}
+          className={`grid cursor-pointer gap-1 rounded-xl border focus-within:ring-2 focus-within:ring-gold ${kind === draft.trip_type ? 'border-gold bg-navy' : 'border-line'}`}>
+          <input type="radio" name="trip_type" value={kind} className="sr-only" checked={kind === draft.trip_type} onChange={() => selectTrip(kind)} />
+          <strong>{t(kind)}</strong>
+          <span className="text-sm text-muted">{t(`${kind}Description`)}</span>
+        </label>)}
+      </fieldset> : !hotel && !data ? (
         error ? <>
           <p role="alert" className="text-gold-light">{errorText(error)}</p>
           <button type="button" className="self-start text-gold-light underline" onClick={() => { setError(''); setRetry(retry + 1); }}>{b('bookingRetry')}</button>
@@ -185,11 +248,16 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
           <p role="status" className="text-muted">{b('processing')}</p>
       ) : <>
         {hotel && text('hotel_name', t('hotel_name'), 120)}
-        {airport ? <div className="grid gap-3 sm:grid-cols-2">
-          {text('start', t('serviceDate'), 10, 'date')}
-          {text('time', t('serviceTime'), 5, 'time')}
+        {car && <button type="button" className="self-start text-gold-light underline" onClick={() => setChoosingTrip(true)}>
+          {draft.trip_type && t(draft.trip_type)} · {t('changeTrip')}
+        </button>}
+        {(airport || arrival || departure) && <>
+          <AirportSelect label={t(arrival ? 'airportPickup' : departure ? 'airportDropoff' : 'airport_name')}
+            name={draft.airport_name ?? ''} choice={draft.airport_code}
+            onChange={(airport_code, airport_name) => change({ airport_code, airport_name })} />
           {text('flight', t('flight'), 20)}
-        </div> : <>
+        </>}
+        {single ? text('start', t(arrival ? 'arrivalDate' : departure ? 'flightDate' : 'serviceDate'), 10, 'date') : <>
           <h2 className="font-bold">{b('datesTitle')}</h2>
           <RangeCalendar busy={data?.busy ?? []} start={draft.start ?? null} end={draft.end ?? null}
             onChange={(start, end) => change({
@@ -202,6 +270,7 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
           </dl>
         </>}
 
+        {trip && text('time', t(airport ? 'serviceTime' : arrival ? 'arrivalTime' : 'pickupTime'), 5, 'time')}
         {hotel && <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t('room_type')}>
             <select className={field} style={spacing} value={draft.room_type ?? ''} onChange={(event) => change({ room_type: event.target.value })}>
@@ -214,31 +283,34 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
         </div>}
 
         {car && <div className="grid gap-3">
-          <p className="text-sm text-muted">{t('pickupHint')}</p>
-          {text('pickup_address', t('pickup_address'), 500)}
-          {text('pickup_location_url', t('pickup_location_url'), 1000, 'url')}
-          <button type="button" className="self-start rounded-xl border border-gold text-gold-light disabled:opacity-50" style={spacing}
-            disabled={locating} onClick={locate}>{locating ? b('processing') : t('useLocation')}</button>
+          <p className="text-sm text-muted">{t(arrival ? 'dropoffHint' : 'pickupHint')}</p>
+          {text(arrival ? 'dropoff_address' : 'pickup_address', t(arrival ? 'dropoff_address' : 'pickup_address'), 500)}
+          {text('pickup_location_url', t(arrival ? 'dropoffLocation' : 'pickup_location_url'), 1000, 'url')}
+          {locateButton('pickup_location_url')}
+          {!arrival && !departure && <>
+            {text('dropoff_address', t('dropoff_address'), 500)}
+            {locateButton('dropoff_address')}
+          </>}
         </div>}
 
         {trip && <>
           <div className="grid gap-3 sm:grid-cols-2">
-            {text('dropoff_address', t('dropoff_address'), 500)}
             {text('sign_name', t('sign_name'), 120)}
             {count('passengers', t('passengers'), 1, 20)}
             {count('bags', t('bags'), 0, 99)}
           </div>
+          {car && <>
           <Field label={t('zone')}>
             <select className={field} style={spacing} value={draft.zone_id ?? ''} onChange={(event) => change({ zone_id: event.target.value, zone_days: event.target.value ? 1 : null })}>
               <option value="">{t('insideCairo')}</option>
               {draft.zone_id && !zone && <option value={draft.zone_id}>{t('err_bad_zone')}</option>}
               {data?.zones.map((entry) => <option value={entry.id} key={entry.id}>
-                {locale === 'ar' ? entry.name_ar : entry.name_en} · {t('dailyZoneFee', { fee: money(Number(currency === 'USD' ? entry.fee_usd : entry.fee_egp)) })}
+                {locale === 'ar' ? entry.name_ar : entry.name_en} · {t('dailyZoneFee', { fee: money(zoneRateIn(entry, currency)) })}
               </option>)}
             </select>
           </Field>
           {zone && zoneDays !== null && <div className="grid gap-2">
-            <div role="group" aria-label={t('zoneDays')} className="flex flex-wrap items-center gap-3">
+            {daily && <div role="group" aria-label={t('zoneDays')} className="flex flex-wrap items-center gap-3">
               <span className="text-sm font-bold">{t('zoneDays')}</span>
               <button type="button" aria-label={t('decreaseZoneDays')} disabled={zoneDays <= 1}
                 className="h-11 w-11 rounded-xl border border-line text-gold-light disabled:opacity-50"
@@ -247,26 +319,25 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
               <button type="button" aria-label={t('increaseZoneDays')} disabled={zoneDays >= maxZoneDays}
                 className="h-11 w-11 rounded-xl border border-line text-gold-light disabled:opacity-50"
                 onClick={() => change({ zone_days: zoneDays + 1 })}>+</button>
-            </div>
+            </div>}
             <p aria-live="polite" className="text-sm text-gold-light">
               {t('zoneFeeBreakdown', { fee: money(zoneFee), days: zoneDays, total: money(estimate.zoneFee / 100) })}
             </p>
           </div>}
           <p className="text-sm text-muted">{t('zoneNote')}</p>
+          </>}
           {car && <label className="flex items-center gap-3">
             <input type="checkbox" className="accent-gold" checked={draft.child_seat ?? false}
               onChange={(event) => change({ child_seat: event.target.checked })} />{t('childSeatFree')}
           </label>}
-          {companions.map((name, index) => <div key={index} className="flex items-end gap-2">
-            <div className="flex-1"><Field label={t('companion', { n: index + 1 })}>
-              <input className={field} style={spacing} maxLength={120} value={name} onChange={(event) =>
-                change({ companions: companions.map((current, i) => i === index ? event.target.value : current) })} />
-            </Field></div>
-            <button type="button" style={spacing} className="text-gold-light" onClick={() =>
-              change({ companions: companions.filter((_, i) => i !== index) })}>{b('remove')}</button>
-          </div>)}
-          {companions.length < passengers - 1 && <button type="button" className="self-start text-gold-light underline"
-            onClick={() => change({ companions: [...companions, ''] })}>{t('addCompanion')}</button>}
+          {Array.from({ length: Math.min(20, passengers) - 1 }, (_, index) =>
+            <Field key={index} label={t('companion', { n: index + 2 })}>
+              <input className={field} style={spacing} maxLength={80} value={companions[index] ?? ''} onChange={(event) => {
+                const names = Array.from({ length: Math.max(companions.length, index + 1) }, (_, i) => companions[i] ?? '');
+                names[index] = event.target.value;
+                change({ companions: names });
+              }} />
+            </Field>)}
         </>}
 
         {airport && <div className="grid gap-3">

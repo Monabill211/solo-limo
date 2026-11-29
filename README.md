@@ -47,9 +47,9 @@ Expect one returned row before opening `/admin/login`. The signup trigger always
 
 ### Booking payment test mode
 
-Set `PAYMENT_MODE=mock` in `.env.local` and restart Next.js to enable simulated full and deposit payments in a test environment. Use fictional card details. The mock route receives only the booking ID. With the variable unset, the mock endpoint returns 404 and new bookings can use pay-on-arrival. Use `/admin/bookings` to record cash balances.
+Set `PAYMENT_MODE=mock` in `.env.local` and restart Next.js to enable simulated full and deposit payments in a test environment. Use fictional card details. The mock route receives only the order ID. Card fields are validated in the browser and cleared before the request. With the variable unset, the mock endpoint returns 404 and new bookings can use pay-on-arrival. Use `/admin/bookings` to record cash balances.
 
-The configured Supabase project must already have the payment option, amount paid, generated balance, and the `deposit_paid` and `reserved` statuses. The app uses the existing `create_booking` RPC for pricing, discounts, and the initial inventory hold, then finalizes the payment option before returning the booking ID. The existing Paymob webhook stays available for historical checkouts. When restoring Paymob checkout, update its settlement transaction to set `amount_paid` and choose `paid` or `deposit_paid` from `payment_option`.
+The configured Supabase project must already have the order, trip, payment and hotel fields, active service zones, and the order discount, owner snapshot and finance triggers. The booking endpoint calculates catalog prices, extras, daily zone fees and the order discount on the server. It creates the inventory holds before reserving an order or allowing mock payment. The existing Paymob webhook stays available for historical checkouts. When restoring Paymob checkout, update its settlement transaction to set `amount_paid` and choose `paid` or `deposit_paid` from `payment_option`.
 
 ### Verify before opening bookings
 

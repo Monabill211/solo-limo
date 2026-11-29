@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { createClient } from '@/app/lib/supabase/client';
-import type { BookingType } from '@/app/lib/booking-details';
+import { isTripType, type BookingType, type TripType } from '@/app/lib/booking-details';
+import { localizeAirport } from '@/app/lib/airports';
+import { bookingRoute } from '@/app/lib/booking-summary';
 import { groupBookings } from '@/app/lib/booking-groups';
 import { orderSuccessPath, bookingSuccessPath, confirmationWhatsApp, type BookingStatus, type PaymentOption } from '@/app/lib/booking-payment';
 
@@ -23,6 +25,11 @@ type Booking = {
   id: string;
   order_id: string | null;
   booking_type: Kind;
+  trip_type: TripType | null;
+  airport_name: string | null;
+  pickup_address: string | null;
+  pickup_location_url: string | null;
+  dropoff_address: string | null;
   start_date: string;
   end_date: string;
   days: number;
@@ -182,7 +189,7 @@ export default function AccountPage() {
       supabase.from('profiles').select('full_name, phone, customer_code, created_at').eq('id', user.id).maybeSingle(),
       supabase
         .from('bookings')
-        .select('id, order_id, booking_type, start_date, end_date, days, currency, total, total_egp, amount_paid, balance_due, payment_option, status, created_at, flight_number, service_time, passengers, item_name_ar, item_name_en, booking_extras(id, name_ar, name_en, quantity)')
+        .select('id, order_id, booking_type, trip_type, airport_name, pickup_address, pickup_location_url, dropoff_address, start_date, end_date, days, currency, total, total_egp, amount_paid, balance_due, payment_option, status, created_at, flight_number, service_time, passengers, item_name_ar, item_name_en, booking_extras(id, name_ar, name_en, quantity)')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .returns<BookingRow[]>(),
@@ -205,6 +212,11 @@ export default function AccountPage() {
           id: x.id,
           order_id: x.order_id,
           booking_type: x.booking_type,
+          trip_type: x.trip_type,
+          airport_name: x.airport_name,
+          pickup_address: x.pickup_address,
+          pickup_location_url: x.pickup_location_url,
+          dropoff_address: x.dropoff_address,
           start_date: x.start_date,
           end_date: x.end_date,
           days: Number(x.days),
@@ -530,8 +542,15 @@ export default function AccountPage() {
                           </span>
                         </div>
 
+                        {b.booking_type === 'car' && <div className="grid gap-1 text-sm" style={{ marginBlockStart: '0.75rem' }}>
+                          {isTripType(b.trip_type) && <p className="text-gold-light">{order(b.trip_type)}</p>}
+                          <p className="[overflow-wrap:anywhere]"><bdi>{bookingRoute({ ...b, type: b.booking_type }, '—', isAr ? 'ar' : 'en')}</bdi></p>
+                        </div>}
+                        {b.booking_type === 'airport' && b.airport_name && <p className="text-sm" style={{ marginBlockStart: '0.75rem' }}>
+                          <bdi>{localizeAirport(b.airport_name, isAr ? 'ar' : 'en')}</bdi>
+                        </p>}
                         <div className="grid gap-2 sm:grid-cols-3" style={{ marginBlock: '1rem' }}>
-                          {b.booking_type === 'airport' ? (
+                          {b.booking_type === 'airport' || (b.booking_type === 'car' && b.trip_type && b.trip_type !== 'daily') ? (
                             <>
                               <div className="rounded-xl bg-navy" style={{ padding: '0.6rem 0.85rem' }}>
                                 <p className="text-xs text-muted">{t('date')}</p>
