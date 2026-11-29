@@ -1,6 +1,6 @@
-export const paymentOptions = ['full', 'deposit', 'on_arrival'] as const;
+﻿export const paymentOptions = ['full', 'deposit', 'on_arrival'] as const;
 export type PaymentOption = (typeof paymentOptions)[number];
-export type BookingStatus = 'pending' | 'paid' | 'cancelled' | 'deposit_paid' | 'reserved';
+export type BookingStatus = 'pending' | 'paid' | 'cancelled' | 'deposit_paid' | 'reserved' | 'requested';
 
 export const bookingIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -19,11 +19,27 @@ export function remainingAmount(total: number, paid: number) {
 }
 
 export const bookingSuccessPath = (id: string) => `/booking/success?booking=${encodeURIComponent(id)}`;
+export const orderSuccessPath = (id: string) => `/booking/success?order=${encodeURIComponent(id)}`;
 export const confirmationWhatsApp = (message: string) =>
   `https://wa.me/201044443195?text=${encodeURIComponent(message)}`;
 
 export type PendingCardBooking = {
-  bookingId: string;
+  orderId: string;
+  successPath?: string;
   currency: 'EGP' | 'USD';
   amount_due_now: number;
 };
+
+// Allocate the rounded order deposit in stable booking ID order.
+export function orderPaymentAmounts<T extends { id: string; total: number; payment_option: PaymentOption }>(items: T[]) {
+  let depositSubtotal = 0;
+  return [...items].sort((a, b) => a.id.localeCompare(b.id)).map((item) => {
+    const cents = Math.round(Number(item.total) * 100);
+    let amount = amountDueNow(cents / 100, item.payment_option);
+    if (item.payment_option === 'deposit') {
+      amount = (Math.ceil((depositSubtotal + cents) / 2) - Math.ceil(depositSubtotal / 2)) / 100;
+      depositSubtotal += cents;
+    }
+    return { ...item, amount };
+  });
+}

@@ -21,6 +21,7 @@ export default function BlogSection({ index = false }: { index?: boolean }) {
   const t = useTranslations('Blog');
   const [main, ...rest] = BLOG_POSTS;
   const Heading = index ? 'h1' : 'h2';
+  const ArticleHeading = index ? 'h2' : 'h3';
 
   return (
     <section        className="relative isolate flex flex-col justify-between overflow-hidden bg-navy"
@@ -76,9 +77,9 @@ export default function BlogSection({ index = false }: { index?: boolean }) {
               >
                 {t(`p${main.n}Category`)}
               </span>
-              <h3 className="text-2xl font-extrabold leading-snug text-white md:text-3xl">
+              <ArticleHeading className="text-2xl font-extrabold leading-snug text-white md:text-3xl">
                 {t(`p${main.n}Title`)}
-              </h3>
+              </ArticleHeading>
               <p className="max-w-md leading-7 text-white/75">{t(`p${main.n}Excerpt`)}</p>
               <div className="flex  gap-4 text-sm text-gold-light">
                 <span className="flex  gap-1.5 font-bold">
@@ -104,9 +105,9 @@ export default function BlogSection({ index = false }: { index?: boolean }) {
 
               <div className="flex flex-1 flex-col gap-2.5" style={{ padding: '1.4rem' }}>
                 <span className="text-sm font-bold text-gold">{t(`p${p.n}Category`)}</span>
-                <h3 className="text-xl font-bold leading-snug text-white transition-colors group-hover:text-gold-light">
+                <ArticleHeading className="text-xl font-bold leading-snug text-white transition-colors group-hover:text-gold-light">
                   {t(`p${p.n}Title`)}
-                </h3>
+                </ArticleHeading>
                 <p className="leading-7 text-muted">{t(`p${p.n}Excerpt`)}</p>
                 <div className="mt-auto flex  justify-between text-sm text-muted">
                   <span className="flex  gap-1.5 font-bold text-gold">

@@ -141,7 +141,7 @@ export default function HeroAboutSection() {
             {tHero('badge')}
           </span>
 
-          <h1
+          <h2
             className="max-w-3xl text-4xl font-extrabold leading-tight text-white md:text-6xl"
             style={{ marginBlockEnd: '1.1rem' }}
           >
@@ -152,7 +152,7 @@ export default function HeroAboutSection() {
                 </span>
               ),
             })}
-          </h1>
+          </h2>
 
           <p
             className="max-w-xl text-lg leading-8 text-white/80"

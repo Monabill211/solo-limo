@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  // Put localized metadata in the HTML head for all user agents.
+  htmlLimitedBots: /.*/,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

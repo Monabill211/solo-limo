@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { createClient } from '@/app/lib/supabase/client';
-import { bookingSuccessPath, confirmationWhatsApp, type BookingStatus, type PaymentOption } from '@/app/lib/booking-payment';
+import type { BookingType } from '@/app/lib/booking-details';
+import { groupBookings } from '@/app/lib/booking-groups';
+import { orderSuccessPath, bookingSuccessPath, confirmationWhatsApp, type BookingStatus, type PaymentOption } from '@/app/lib/booking-payment';
 
 const WHATSAPP_URL = 'https://wa.me/201044443195';
 
-type Kind = 'car' | 'apartment' | 'airport';
+type Kind = BookingType;
 type Status = BookingStatus;
 type Tab = 'bookings' | 'profile' | 'security';
 
@@ -19,6 +21,7 @@ type BookingExtra = { id: string; name_ar: string | null; name_en: string | null
 
 type Booking = {
   id: string;
+  order_id: string | null;
   booking_type: Kind;
   start_date: string;
   end_date: string;
@@ -57,6 +60,7 @@ type Code = {
 };
 
 const STATUS_STYLE: Record<Status, string> = {
+  requested: 'border-gold/50 bg-gold/10 text-gold-light',
   paid: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
   pending: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
   deposit_paid: 'border-gold/50 bg-gold/15 text-gold-light',
@@ -131,6 +135,7 @@ function PasswordInput({
 
 export default function AccountPage() {
   const t = useTranslations('Account');
+  const order = useTranslations('Order');
   const payment = useTranslations('Payment');
   const locale = useLocale();
   const isAr = locale === 'ar';
@@ -177,7 +182,7 @@ export default function AccountPage() {
       supabase.from('profiles').select('full_name, phone, customer_code, created_at').eq('id', user.id).maybeSingle(),
       supabase
         .from('bookings')
-        .select('id, booking_type, start_date, end_date, days, currency, total, total_egp, amount_paid, balance_due, payment_option, status, created_at, flight_number, service_time, passengers, item_name_ar, item_name_en, booking_extras(id, name_ar, name_en, quantity)')
+        .select('id, order_id, booking_type, start_date, end_date, days, currency, total, total_egp, amount_paid, balance_due, payment_option, status, created_at, flight_number, service_time, passengers, item_name_ar, item_name_en, booking_extras(id, name_ar, name_en, quantity)')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .returns<BookingRow[]>(),
@@ -198,6 +203,7 @@ export default function AccountPage() {
     setBookings(
       (b.data ?? []).map((x) => ({
           id: x.id,
+          order_id: x.order_id,
           booking_type: x.booking_type,
           start_date: x.start_date,
           end_date: x.end_date,
@@ -486,7 +492,16 @@ export default function AccountPage() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-4">
-                  {bookings.map((b) => {
+                  {groupBookings(bookings).map((group) => (
+                    <div key={group.id} className="grid gap-3">
+                      {group.orderId && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold/40 bg-navy" style={{ padding: '0.65rem 1rem' }}>
+                        <div className="flex flex-wrap gap-2">
+                          <span className="font-bold text-gold-light">{order('orderCode', { code: ref(group.orderId) })}</span>
+                          {group.bookings.length > 1 && <span className="text-sm text-muted">{order('combined', { count: group.bookings.length })}</span>}
+                        </div>
+                        <Link className="font-bold text-gold-light underline" href={orderSuccessPath(group.orderId)}>{order('viewOrder')}</Link>
+                      </div>}
+                      {group.bookings.map((b) => {
                     const name = isAr ? b.name_ar : b.name_en;
                     return (
                       <article
@@ -555,6 +570,7 @@ export default function AccountPage() {
                           )}
                         </div>
 
+                        {b.status === 'requested' ? <p className="text-sm text-gold-light">{order('hotelFollowUp')}</p> : <>
                         <dl className="grid gap-2 rounded-xl border border-line bg-navy text-sm sm:grid-cols-3"
                           style={{ padding: '0.75rem', marginBlockEnd: '1rem' }}>
                           <div><dt className="text-muted">{payment('option')}</dt>
@@ -570,12 +586,12 @@ export default function AccountPage() {
                             <p className="text-xl font-extrabold text-gold-light">{money(b.total, b.currency)}</p>
                           </div>
 
-                          {b.status === 'pending' && (
+                          {!b.order_id && b.status === 'pending' && (
                             <Link href={bookingSuccessPath(b.id)} className="font-bold text-gold-light hover:underline">
                               {payment('viewPayment')}
                             </Link>
                           )}
-                          {b.status === 'reserved' && (
+                          {!b.order_id && b.status === 'reserved' && (
                             <a
                               href={confirmationWhatsApp(payment('whatsappMessage', { id: b.id }))}
                               target="_blank"
@@ -588,6 +604,7 @@ export default function AccountPage() {
                           )}
                         </div>
 
+                        </>}
                         <p className="text-xs text-muted" style={{ marginBlockStart: '0.8rem' }}>
                           {t('created')} {fmtDate(b.created_at)}
                         </p>
@@ -606,7 +623,9 @@ export default function AccountPage() {
                         )}
                       </article>
                     );
-                  })}
+                      })}
+                    </div>
+                  ))}
                 </div>
               )}
             </section>

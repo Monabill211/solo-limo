@@ -5,11 +5,13 @@ import AirportServices from './AirportServices';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/app/lib/supabase/client';
 
-type Status = 'pending' | 'paid' | 'cancelled';
-type Kind = 'car' | 'apartment' | 'airport';
+import type { BookingStatus as Status } from '@/app/lib/booking-payment';
+import type { BookingType as Kind } from '@/app/lib/booking-details';
+import { Account, Order } from '@/messages/ar.json';
 
 type Booking = {
   id: string;
+  order_id: string | null;
   booking_type: Kind;
   start_date: string;
   end_date: string;
@@ -52,8 +54,14 @@ const dateTimeAr = (iso: string) =>
     new Date(iso)
   );
 
-const STATUS_LABEL: Record<Status, string> = { paid: 'مدفوع', pending: 'معلّق', cancelled: 'ملغي' };
+const STATUS_LABEL: Record<Status, string> = {
+  paid: Account.status_paid, pending: Account.status_pending, cancelled: Account.status_cancelled,
+  deposit_paid: Account.status_deposit_paid, reserved: Account.status_reserved, requested: Account.status_requested,
+};
 const STATUS_STYLE: Record<Status, string> = {
+  requested: 'border-gold/50 bg-gold/10 text-gold-light',
+  reserved: 'border-line bg-navy text-gold-light',
+  deposit_paid: 'border-gold/50 bg-gold/15 text-gold-light',
   paid: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
   pending: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
   cancelled: 'border-red-500/40 bg-red-500/10 text-red-300',
@@ -65,7 +73,7 @@ const PAY_LABEL: Record<string, string> = {
   refunded: 'مستردة',
 };
 
-const KIND_LABEL: Record<Kind, string> = { car: 'سيارة', apartment: 'شقة', airport: 'خدمة مطار' };
+const KIND_LABEL: Record<Kind, string> = { car: 'سيارة', apartment: 'شقة', airport: 'خدمة مطار', hotel: Order.hotel };
 
 const one = <T,>(x: T | T[] | null | undefined): T | null =>
   Array.isArray(x) ? (x[0] ?? null) : (x ?? null);
@@ -123,6 +131,7 @@ export default function AdminBookingsPage() {
           const fin = one<any>(b.booking_finance);
           return {
             id: b.id,
+            order_id: b.order_id,
             booking_type: b.booking_type,
             start_date: b.start_date,
             end_date: b.end_date,
@@ -221,7 +230,7 @@ export default function AdminBookingsPage() {
   }
 
   const counts = useMemo(() => {
-    const c = { all: items.length, pending: 0, paid: 0, cancelled: 0 };
+    const c = { all: items.length, pending: 0, paid: 0, cancelled: 0, deposit_paid: 0, reserved: 0, requested: 0 };
     items.forEach((b) => (c[b.status] += 1));
     return c;
   }, [items]);
@@ -290,7 +299,7 @@ export default function AdminBookingsPage() {
       >
         التفاصيل
       </button>
-      {b.status === 'pending' && (
+      {!b.order_id && b.status === 'pending' && (
         <button
           type="button"
           disabled={busyId === b.id}
@@ -365,6 +374,9 @@ export default function AdminBookingsPage() {
               ['all', 'الكل'],
               ['pending', 'معلّق'],
               ['paid', 'مدفوع'],
+              ['deposit_paid', STATUS_LABEL.deposit_paid],
+              ['reserved', STATUS_LABEL.reserved],
+              ['requested', STATUS_LABEL.requested],
               ['cancelled', 'ملغي'],
             ] as const
           ).map(([k, label]) => (
@@ -391,6 +403,7 @@ export default function AdminBookingsPage() {
               ['car', 'سيارات'],
               ['apartment', 'شقق'],
               ['airport', 'مطار'],
+              ['hotel', Order.hotel],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -798,7 +811,7 @@ export default function AdminBookingsPage() {
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-3">
-                  {selected.status !== 'paid' && selected.status !== 'cancelled' && (
+                  {!selected.order_id && selected.status === 'pending' && (
                     <button
                       type="button"
                       disabled={busyId === selected.id}
@@ -810,7 +823,7 @@ export default function AdminBookingsPage() {
                     </button>
                   )}
 
-                  {selected.status === 'paid' && (
+                  {!selected.order_id && selected.status === 'paid' && (
                     <button
                       type="button"
                       disabled={busyId === selected.id}
@@ -822,7 +835,7 @@ export default function AdminBookingsPage() {
                     </button>
                   )}
 
-                  {selected.status === 'cancelled' && (
+                  {!selected.order_id && selected.status === 'cancelled' && (
                     <button
                       type="button"
                       disabled={busyId === selected.id}

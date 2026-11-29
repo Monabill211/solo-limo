@@ -1,3 +1,4 @@
+import { noIndex, pageMetadata, trimDescription } from '@/app/lib/seo';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -5,6 +6,14 @@ import { BLOG_POSTS } from '@/app/lib/blog';
 
 export function generateStaticParams() {
   return BLOG_POSTS.map(({ slug }) => ({ slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const post = BLOG_POSTS.find((article) => article.slug === slug);
+  if (!post) return noIndex;
+  const t = await getTranslations('Blog');
+  return pageMetadata(`/blog/${post.slug}`, t(`p${post.n}Title`), trimDescription(t(`p${post.n}Excerpt`)));
 }
 
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {

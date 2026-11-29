@@ -1,11 +1,11 @@
-import 'server-only';
+﻿import 'server-only';
 import { serviceClient } from './supabase/service';
 import { amountDueNow, isPaymentOption, remainingAmount, type BookingStatus } from './booking-payment';
 
 type Database = ReturnType<typeof serviceClient>;
 const bookingColumns = 'id,user_id,total,amount_paid,currency,payment_option,status';
 
-export async function settleBooking(db: Database, bookingId: string, provider: 'mock' | 'cash', userId?: string) {
+export async function settleBooking(db: Database, bookingId: string, provider: 'mock' | 'cash', userId?: string, mockAmount?: number) {
   const { data: booking, error } = await db.from('bookings').select(bookingColumns).eq('id', bookingId).maybeSingle();
   if (error) return { status: 500, error: 'payment_failed' };
   if (!booking || (provider === 'mock' && booking.user_id !== userId)) {
@@ -21,10 +21,17 @@ export async function settleBooking(db: Database, bookingId: string, provider: '
   const existingPayment = () => db.from('payments').select('id,booking_id,amount,currency,status')
     .eq('provider', provider).eq('provider_txn_id', transactionId).maybeSingle();
 
+  const amount = provider === 'mock' ? mockAmount ?? amountDueNow(total, option) : remainingAmount(total, paid);
   const eligible = provider === 'mock'
     ? booking.status === 'pending' && option !== 'on_arrival' && paid === 0
     : booking.status === 'deposit_paid' || booking.status === 'reserved';
   if (!eligible) {
+    if (provider === 'mock' && booking.status === next && paid === amount) {
+      const { data: payment, error } = await existingPayment();
+      if (error) return { status: 500, error: 'payment_failed' };
+      if (payment?.booking_id === bookingId && payment.status === 'success' &&
+          Number(payment.amount) === amount) return { status: 200 };
+    }
     // A retry of a cash collection can acknowledge the original settlement.
     if (provider === 'cash' && booking.status === 'paid') {
       const { data: payment, error } = await existingPayment();
@@ -39,7 +46,6 @@ export async function settleBooking(db: Database, bookingId: string, provider: '
     if (legacy.error) return { status: 500, error: 'payment_failed' };
     if (legacy.data) return { status: 409, error: 'payment_conflict' };
   }
-  const amount = provider === 'mock' ? amountDueNow(total, option) : remainingAmount(total, paid);
   if (amount < 0) return { status: 409, error: 'payment_conflict' };
   // The booking UUID also serves as the idempotency key for this provider.
   const { error: insertError } = await db.from('payments').insert({

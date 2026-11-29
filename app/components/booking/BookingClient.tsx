@@ -1,497 +1,267 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useLocale, useTranslations } from 'next-intl';
-import { createClient } from '@/app/lib/supabase/client';
-import { useCurrency } from '@/app/providers/CurrencyProvider';
-import { computeTotals } from '@/app/lib/pricing';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { useEffect, useRef, useState } from 'react';
+import { bookingTypes, type BookingType } from '@/app/lib/booking-details';
+import { orderSuccessPath, type PaymentOption, type PendingCardBooking } from '@/app/lib/booking-payment';
+import { allocateOrderDiscount, bookingSubtotal, toCents, type Discount } from '@/app/lib/pricing';
 import { diffDays } from '@/app/lib/dates';
-import RangeCalendar, { type Busy } from './RangeCalendar';
-import { bookingSuccessPath, type PaymentOption } from '@/app/lib/booking-payment';
+import { useCurrency } from '@/app/providers/CurrencyProvider';
+import { createClient } from '@/app/lib/supabase/client';
+import BookingDetails, { type CartItem, priceIn } from './BookingDetails';
+import BookingItemDetails from './BookingItemDetails';
+import MockCardForm from './MockCardForm';
 import PaymentOptions from './PaymentOptions';
 
-type Kind = 'car' | 'apartment';
+const storageKey = 'solo-limo-booking-cart-v1';
+const categories = { car: '/cars', apartment: '/apartments', airport: '/airport-guide', hotel: '/booking?type=hotel' };
+const stepLabels = ['choose', 'details', 'review', 'payment'] as const;
+const panel = 'rounded-2xl border border-line bg-navy-light';
+const action = 'rounded-xl bg-gold font-bold text-navy hover:bg-gold-light disabled:opacity-50';
+const outline = 'rounded-xl border border-line font-bold text-gold-light hover:border-gold';
+const spacing = { padding: '0.75rem 1rem' };
+type Coupon = Discount & { code: string; rate: number };
 
-type Item = {
-  id: string;
-  name_ar: string;
-  name_en: string;
-  images: string[] | null;
-  price_egp: number;
-  price_usd: number;
-};
-
-type Extra = {
-  id: string;
-  name_ar: string;
-  name_en: string;
-  price_egp: number;
-  price_usd: number;
-  per_day: boolean;
-  applies_to: Kind | null;
-};
-
-type Discount = { code: string; type: 'percent' | 'fixed'; value: number; rate: number };
-
-const inputClass =
-  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted/60 transition focus:border-gold focus:shadow-lg focus:shadow-gold/10 focus:outline-none';
-
-function Card({ n, title, hint, children }: { n: number; title: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <section className="rounded-3xl border border-line bg-navy-light" style={{ padding: '1.4rem' }}>
-      <div className="flex items-start gap-3" style={{ marginBlockEnd: '1.1rem' }}>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-gold to-gold-light font-extrabold text-navy">
-          {n}
-        </span>
-        <div>
-          <h2 className="text-lg font-bold text-white md:text-xl">{title}</h2>
-          {hint && <p className="text-sm text-muted">{hint}</p>}
-        </div>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-export default function BookingClient({ type, id }: { type: Kind; id: string }) {
-  const t = useTranslations('Booking');
-  const isAr = useLocale() === 'ar';
-  const { currency } = useCurrency();
-  const isCar = type === 'car';
-
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [notFound, setNotFound] = useState(false);
-  const [item, setItem] = useState<Item | null>(null);
-  const [extras, setExtras] = useState<Extra[]>([]);
-  const [busy, setBusy] = useState<Busy[]>([]);
+export default function BookingClient({ type, id, mock }: { type?: BookingType; id: string; mock: boolean }) {
+  const t = useTranslations('Order');
+  const b = useTranslations('Booking');
+  const p = useTranslations('Payment');
+  const locale = useLocale() === 'ar' ? 'ar' : 'en';
+  const format = useFormatter();
+  const { currency: siteCurrency } = useCurrency();
+  const [detailTotal, setDetailTotal] = useState(0);
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [ready, setReady] = useState(false);
+  const [step, setStep] = useState(type ? 2 : 1);
+  const [editKey, setEditKey] = useState<string>();
+  const [option, setOption] = useState<PaymentOption>(mock ? 'full' : 'on_arrival');
+  const [contact, setContact] = useState({ name: '', phone: '' });
   const [loggedIn, setLoggedIn] = useState(false);
-
-  const [start, setStart] = useState<string | null>(null);
-  const [end, setEnd] = useState<string | null>(null);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [notes, setNotes] = useState('');
-
   const [code, setCode] = useState('');
-  const [discount, setDiscount] = useState<Discount | null>(null);
-  const [codeMsg, setCodeMsg] = useState('');
-  const [codeBusy, setCodeBusy] = useState(false);
-
-  const [submitting, setSubmitting] = useState(false);
+  const [discount, setDiscount] = useState<Coupon | null>(null);
   const [error, setError] = useState('');
-  const [paymentOption, setPaymentOption] = useState<PaymentOption>('full');
-  const submittingRef = useRef(false);
-  const payment = useTranslations('Payment');
+  const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const [card, setCard] = useState<PendingCardBooking | null>(null);
+  const currency = cart[0]?.currency ?? siteCurrency;
+  const priced = cart.some((item) => item.type !== 'hotel');
+  const fmt = (amount: number) => format.number(amount, { style: 'currency', currency });
+  const errorText = (key: string) => t.has(`err_${key}`) ? t(`err_${key}`) :
+    b.has(`err_${key}`) ? b(`err_${key}`) :
+    key === 'payment_unavailable' ? p('unavailable') : b('err_generic');
 
-  /* ---------- تحميل البيانات ---------- */
   useEffect(() => {
     let alive = true;
-
-    (async () => {
-      const supabase = createClient();
-
-      const { data: it, error: itemError } = await supabase
-        .from(isCar ? 'cars' : 'apartments')
-        .select('id, name_ar, name_en, images, price_egp, price_usd')
-        .eq('id', id)
-        .eq('active', true)
-        .maybeSingle();
-
+    async function load() {
+      const db = createClient();
+      const { data } = await db.auth.getUser();
       if (!alive) return;
-      if (itemError) {
-        setLoadFailed(true);
-        setLoading(false);
-        return;
-      }
-      if (!it) {
-        setNotFound(true);
-        setLoading(false);
-        return;
-      }
-      setItem({ ...it, price_egp: Number(it.price_egp), price_usd: Number(it.price_usd) } as Item);
-
-      const [ex, busyRes, auth] = await Promise.all([
-        supabase.from('extras').select('*').eq('active', true).order('created_at'),
-        fetch(`/api/bookings?type=${type}&id=${encodeURIComponent(id)}`).then(async (response) =>
-          response.ok ? await response.json() as { start_date: string; end_date: string }[] : null).catch(() => null),
-        supabase.auth.getUser(),
-      ]);
-
-      if (!alive) return;
-      if (ex.error || !busyRes) {
-        setLoadFailed(true);
-        setLoading(false);
-        return;
-      }
-
-      setExtras(
-        ((ex.data ?? []) as any[])
-          .filter((e) => !e.applies_to || e.applies_to === type)
-          .filter((e) => !isCar || (
-            !/^(?:private driver|driver|chauffeur)$/i.test(e.name_en.trim()) &&
-            !/^(?:سائق|سواق)(?: خاص)?$/.test(e.name_ar.trim())
-          ))
-          .map((e) => ({ ...e, price_egp: Number(e.price_egp), price_usd: Number(e.price_usd) }))
-      );
-      setBusy(busyRes.map((range) => ({ start: range.start_date, end: range.end_date })));
-
-      const user = auth.data.user;
-      setLoggedIn(!!user);
-
-      if (user) {
-        const { data: p } = await supabase
-          .from('profiles')
-          .select('full_name, phone')
-          .eq('id', user.id)
-          .maybeSingle();
-        if (alive) {
-          setName(p?.full_name ?? '');
-          setPhone(p?.phone ?? '');
+      try {
+        const stored: { items: CartItem[]; step?: number } = JSON.parse(sessionStorage.getItem(storageKey) ?? '{"items":[]}');
+        if (Array.isArray(stored.items)) {
+          setCart(stored.items.map((item) => ({ ...item, zone_days: item.zone_id ? item.zone_days ?? 1 : null })));
+          if (!type && stored.items.length && stored.step === 3) setStep(3);
         }
+      } catch {
+        // An unavailable session store still allows booking on this page.
       }
-
-      setLoading(false);
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, [id, type, isCar]);
-
-  /* ---------- الحساب (معاينة، والسيرفر بيعيده تاني) ---------- */
-  const days = start && end ? diffDays(start, end) : 0;
-  const unit = item ? (currency === 'EGP' ? item.price_egp : item.price_usd) : 0;
-  const chosen = extras.filter((e) => picked.includes(e.id));
-
-  const totals = useMemo(
-    () =>
-      computeTotals({
-        unit,
-        days,
-        currency,
-        rate: discount?.rate ?? 50,
-        extras: chosen.map((e) => ({
-          price: currency === 'EGP' ? e.price_egp : e.price_usd,
-          perDay: e.per_day,
-        })),
-        discount: discount ? { type: discount.type, value: discount.value } : null,
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [unit, days, currency, picked, discount, extras]
-  );
-
-  const fmt = (n: number) =>
-    new Intl.NumberFormat(isAr ? 'ar-EG' : 'en-US', {
-      style: 'currency',
-      currency,
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    }).format(n);
-
-  const toggleExtra = (eid: string) =>
-    setPicked((p) => (p.includes(eid) ? p.filter((x) => x !== eid) : [...p, eid]));
-
-  const errText = (e: string) => (t.has(`err_${e}`) ? t(`err_${e}`) : t('err_generic'));
-
-  /* ---------- كود الخصم ---------- */
-  async function applyCode() {
-    if (!code.trim()) return;
-    setCodeBusy(true);
-    setCodeMsg('');
-
-    try {
-      const res = await fetch('/api/discounts/validate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        setDiscount(null);
-        setCodeMsg(errText(data.error));
-      } else {
-        setDiscount({ code: data.code, type: data.type, value: data.value, rate: data.rate });
+      setLoggedIn(!!data.user);
+      setReady(true);
+      if (data.user) {
+        const { data: profile } = await db.from('profiles').select('full_name,phone').eq('id', data.user.id).maybeSingle();
+        if (alive) setContact({ name: profile?.full_name ?? '', phone: profile?.phone ?? '' });
       }
-    } catch {
-      setCodeMsg(t('err_generic'));
     }
-    setCodeBusy(false);
+    void load();
+    return () => { alive = false; };
+  }, [type]);
+
+  function save(items: CartItem[], next: number) {
+    setCart(items);
+    try { sessionStorage.setItem(storageKey, JSON.stringify({ items, step: next })); } catch {}
   }
 
-  /* ---------- تأكيد الحجز ---------- */
-  async function submit() {
-    if (!item || !start || !end) return;
-    if (submittingRef.current) return;
-    submittingRef.current = true;
+  function go(next: number) {
+    if (next === 4 && (step !== 3 || !cart.length || submitting.current)) return;
     setError('');
-    setSubmitting(true);
+    setStep(next);
+    save(cart, next);
+    window.scrollTo({ top: 0 });
+  }
 
+  function saveItem(item: CartItem) {
+    if (!editKey && cart.length >= 20) {
+      setError('cart_limit');
+      return;
+    }
+    const items = editKey ? cart.map((current) => current.key === editKey ? item : current) : [...cart, item];
+    setEditKey(undefined);
+    setError('');
+    setStep(3);
+    save(items, 3);
+    window.scrollTo({ top: 0 });
+  }
+
+  const lines = cart.map((item) => {
+    const days = diffDays(item.start, item.end);
+    return bookingSubtotal(item.unit, days, item.zoneFee, item.zone_days ?? 0,
+      item.extras.map((extra) => ({ price: priceIn(extra, currency), perDay: extra.per_day })));
+  });
+  const subtotals = lines.flatMap((line, index) => cart[index].type === 'hotel' ? [] : [line.subtotal]);
+  const discounts = allocateOrderDiscount(subtotals, discount, currency, discount?.rate ?? 1);
+  const subtotal = subtotals.reduce((sum, line) => sum + line, 0);
+  const orderDiscount = discounts.reduce((sum, line) => sum + line, 0);
+  let pricedIndex = 0;
+  const lineDiscounts = cart.map((item) => item.type === 'hotel' ? 0 : discounts[pricedIndex++]);
+  const total = (subtotal - orderDiscount) / 100;
+  const editing = cart.find((item) => item.key === editKey);
+  const detailType = editing?.type ?? type;
+  const detailId = editing?.itemId ?? id;
+
+  async function applyDiscount() {
+    if (!code.trim() || submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setError('');
     try {
-      const res = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch('/api/discounts/validate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      setDiscount(result);
+    } catch (cause) {
+      setDiscount(null);
+      setError(cause instanceof Error ? cause.message : 'booking_failed');
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function submit() {
+    if (step !== 4 || !cart.length || submitting.current || !loggedIn) return;
+    submitting.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/bookings', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          type,
-          itemId: item.id,
-          start,
-          end,
-          currency,
-          payment_option: paymentOption,
-          extraIds: picked,
-          code: discount?.code ?? '',
-          name,
-          phone,
-          notes,
+          items: cart,
+          payment_option: priced ? option : 'on_arrival', discount_code: priced ? discount?.code : undefined,
         }),
       });
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error === 'payment_unavailable' ? payment('unavailable') : errText(data.error));
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      save([], 1);
+      if (priced && option !== 'on_arrival') {
+        window.history.replaceState(null, '', orderSuccessPath(result.order_id));
+        setCard({ orderId: result.order_id, currency: result.currency, amount_due_now: result.amount_due_now });
       } else {
-        window.location.assign(bookingSuccessPath(data.bookingId));
-        return;
+        window.location.assign(orderSuccessPath(result.order_id));
       }
-    } catch {
-      setError(t('err_generic'));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'booking_failed');
+    } finally {
+      submitting.current = false;
+      setBusy(false);
     }
-    submittingRef.current = false;
-    setSubmitting(false);
   }
 
-  const canSubmit = loggedIn && days > 0 && name.trim().length >= 2 && phone.replace(/\D/g, '').length >= 8;
-  const itemName = item ? (isAr ? item.name_ar : item.name_en) : '';
-  const backHref = isCar ? '/cars' : '/apartments';
-  const returnTo = `/booking?type=${type}&id=${id}`;
-  const loginHref = `/login?next=${encodeURIComponent(returnTo)}`;
-  const signupHref = `/login?mode=signup&next=${encodeURIComponent(returnTo)}`;
-
-  /* ---------- الحالات الخاصة ---------- */
-  if (loading) {
-    return (
-      <div className="w-full max-w-6xl" style={{ marginInline: 'auto', padding: '3rem 1rem' }}>
-        <div className="h-64 animate-pulse rounded-3xl border border-line bg-navy-light" />
-      </div>
-    );
-  }
-
-  if (loadFailed) {
-    return (
-      <div className="mx-auto w-full max-w-lg px-5 py-16 text-center">
-        <p role="alert" className="mb-4 text-red-300">{t('bookingLoadFailed')}</p>
-        <button type="button" className="rounded-xl bg-gold px-5 py-2 font-bold text-navy" onClick={() => window.location.reload()}>
-          {t('bookingRetry')}
-        </button>
-      </div>
-    );
-  }
-
-  if (notFound || !item) {
-    return (
-      <div className="text-center" style={{ padding: '5rem 1rem' }}>
-        <p className="text-2xl font-bold text-white" style={{ marginBlockEnd: '0.6rem' }}>
-          {t('notFoundTitle')}
-        </p>
-        <p className="text-muted" style={{ marginBlockEnd: '1.5rem' }}>{t('notFoundText')}</p>
-        <Link href={backHref} style={{ padding: '0.7rem 1.8rem' }} className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy">
-          {isCar ? t('backCars') : t('backApartments')}
-        </Link>
-      </div>
-    );
-  }
-
-  /* ---------- الصفحة ---------- */
+  if (!ready) return <p role="status" style={spacing}>{b('processing')}</p>;
+  const nextLabel = step === 4 && !priced ? t('sendHotel') : step === 4 && option === 'on_arrival' ? p('reserve') : t('next');
   return (
-    <div className="w-full max-w-6xl" style={{ marginInline: 'auto', padding: '2.5rem 1rem 4rem' }}>
-      <Link href={backHref} className="inline-block text-sm font-bold text-gold-light hover:underline" style={{ marginBlockEnd: '1.25rem' }}>
-        ← {isCar ? t('backCars') : t('backApartments')}
-      </Link>
+    <main className="flex w-full max-w-3xl flex-col gap-5" style={{ marginInline: 'auto', padding: '1.5rem 1rem 2rem' }}>
+      <ol className="grid grid-cols-4 gap-2 text-center text-xs sm:text-sm" aria-label={t('steps')}>
+        {stepLabels.map((label, index) => (
+          <li key={label} aria-current={step === index + 1 ? 'step' : undefined} className="flex flex-col items-center gap-2">
+            <span className={`grid h-9 w-9 place-items-center rounded-full border border-gold font-bold ${step >= index + 1 ? 'bg-gold text-navy' : 'text-gold'}`}>
+              {format.number(index + 1)}
+            </span>
+            <span className={step === index + 1 ? 'font-bold text-gold-light' : 'text-muted'}>{t(label)}</span>
+          </li>
+        ))}
+      </ol>
 
-      <div className="flex flex-wrap items-center gap-4" style={{ marginBlockEnd: '2rem' }}>
-        {item.images?.[0] && <img src={item.images[0]} alt={itemName} className="h-20 w-28 rounded-2xl border border-line object-cover" />}
-        <div>
-          <span className="inline-block rounded-full border border-gold/40 bg-gold/10 text-xs font-bold text-gold-light" style={{ padding: '0.2rem 0.8rem', marginBlockEnd: '0.4rem' }}>
-            {isCar ? t('badgeCar') : t('badgeApartment')}
-          </span>
-          <h1 className="text-2xl font-extrabold text-white md:text-3xl">{itemName}</h1>
-        </div>
-      </div>
+      {step === 1 && (
+        <section className={`flex flex-col gap-3 ${panel}`} style={spacing}>
+          <h1 className="text-xl font-bold text-gold">{t('choose')}</h1>
+          {bookingTypes.map((kind) => <Link key={kind} className={outline} style={spacing} href={categories[kind]}>{t(kind)}</Link>)}
+        </section>
+      )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr]">
-        {/* ================= الفورم ================= */}
-        <div className="flex flex-col gap-5">
-          <Card n={1} title={t('datesTitle')} hint={isCar ? t('datesHintCar') : t('datesHintApt')}>
-            <RangeCalendar busy={busy} start={start} end={end} onChange={(s, e) => { setStart(s); setEnd(e); }} />
+      {step === 2 && detailType && (
+        <BookingDetails key={editing?.key ?? `${detailType}:${detailId}`} type={detailType} id={detailId}
+          currency={currency} initial={editing} contact={contact} onSave={saveItem}
+          onBack={() => { setEditKey(undefined); go(cart.length ? 3 : 1); }}
+          onEstimate={setDetailTotal} errorText={errorText} />
+      )}
 
-            <div className="grid grid-cols-2 gap-3" style={{ marginBlockStart: '1rem' }}>
-              {[
-                [isCar ? t('startCar') : t('startApt'), start],
-                [isCar ? t('endCar') : t('endApt'), end],
-              ].map(([label, value]) => (
-                <div key={label as string} className="rounded-xl border border-line bg-navy" style={{ padding: '0.7rem 0.9rem' }}>
-                  <p className="text-xs text-muted">{label}</p>
-                  <p dir="ltr" className="text-start font-bold text-white">{value || '—'}</p>
-                </div>
-              ))}
-            </div>
-
-            {days > 0 && (
-              <p className="font-bold text-gold-light" style={{ marginBlockStart: '0.9rem' }}>
-                {isCar ? t('daysCount', { n: days }) : t('nightsCount', { n: days })}
-              </p>
-            )}
-          </Card>
-
-          <Card n={2} title={t('extrasTitle')} hint={t('extrasHint')}>
-            {extras.length === 0 ? (
-              <p className="text-muted">{t('noExtras')}</p>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {extras.map((e) => {
-                  const on = picked.includes(e.id);
-                  return (
-                    <button
-                      key={e.id}
-                      type="button"
-                      role="checkbox"
-                      aria-checked={on}
-                      onClick={() => toggleExtra(e.id)}
-                      style={{ padding: '0.9rem 1rem' }}
-                      className={`flex items-center gap-3 rounded-2xl border text-start transition ${on ? 'border-gold bg-gold/10' : 'border-line bg-navy hover:border-gold/60'}`}
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-bold text-white">{isAr ? e.name_ar : e.name_en}</span>
-                        <span className="text-sm text-gold-light">
-                          {fmt(currency === 'EGP' ? e.price_egp : e.price_usd)}
-                          {e.per_day && <span className="text-muted"> / {isCar ? t('perDay') : t('perNight')}</span>}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
+      {step === 3 && (
+        <>
+          <h1 className="text-xl font-bold text-gold">{t('review')}</h1>
+          {cart.map((item, index) => (
+            <article key={item.key} className={`flex flex-col gap-2 ${panel}`} style={spacing}>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h2 className="font-bold">{item.label[locale]}</h2>
+                <strong className="text-gold-light">{item.type === 'hotel' ? t('hotelFollowUp') : fmt((lines[index].subtotal - lineDiscounts[index]) / 100)}</strong>
               </div>
-            )}
-          </Card>
-
-          <Card n={3} title={t('detailsTitle')}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="flex flex-col gap-2">
-                <span className="text-sm font-bold text-white/85">{t('name')}</span>
-                <input value={name} onChange={(e) => setName(e.target.value)} style={{ padding: '0.75rem 1rem' }} className={inputClass} />
-              </label>
-              <label className="flex flex-col gap-2">
-                <span className="text-sm font-bold text-white/85">{t('phone')}</span>
-                <input type="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+20 10 0000 0000" style={{ padding: '0.75rem 1rem' }} className={`${inputClass} text-start`} />
-              </label>
-            </div>
-            <label className="flex flex-col gap-2" style={{ marginBlockStart: '1rem' }}>
-              <span className="text-sm font-bold text-white/85">{t('notes')}</span>
-              <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('notesPlaceholder')} style={{ padding: '0.75rem 1rem' }} className={`${inputClass} resize-y`} />
+              <p dir="ltr" className="text-start text-sm text-muted">{item.start}{item.type !== 'airport' ? ` → ${item.end}` : ` · ${item.time}`}</p>
+              <BookingItemDetails item={item} />
+              {item.extras.map((extra) => <p className="text-sm text-muted" key={extra.id}>{locale === 'ar' ? extra.name_ar : extra.name_en}</p>)}
+              {item.zone_days !== null && <p className="text-sm text-gold-light">{item.zoneLabel?.[locale] ?? t('outsideCairo')} · {t('zoneFeeBreakdown', { fee: fmt(item.zoneFee), days: item.zone_days, total: fmt(lines[index].zoneFee / 100) })}</p>}
+              {lineDiscounts[index] > 0 && <p className="text-sm text-gold-light">{b('discountLine')} · −{fmt(lineDiscounts[index] / 100)}</p>}
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={outline} style={spacing} disabled={busy} onClick={() => { setEditKey(item.key); go(2); }}>{t('edit')}</button>
+                <button type="button" className={outline} style={spacing} disabled={busy} onClick={() => {
+                  const remaining = cart.filter((entry) => entry.key !== item.key);
+                  setError('');
+                  if (!remaining.length) setStep(1);
+                  save(remaining, remaining.length ? 3 : 1);
+                }}>{b('remove')}</button>
+              </div>
+            </article>
+          ))}
+          {priced && <form className={`grid gap-2 ${panel}`} style={spacing} onSubmit={(event) => { event.preventDefault(); void applyDiscount(); }}>
+            <label className="grid gap-2">
+              {b('discountTitle')}
+              <input value={code} dir="ltr" maxLength={100} disabled={busy} className="rounded-xl border border-line bg-navy" style={spacing}
+                onChange={(event) => { setCode(event.target.value); setDiscount(null); }} />
             </label>
-          </Card>
+            <p className="text-sm text-muted">{t('discountOrder')}</p>
+            {discount && <p role="status" className="text-sm text-gold-light">{discount.code} · {b('applied')}</p>}
+            <button className={outline} style={spacing} disabled={busy || !code.trim()}>{b('apply')}</button>
+          </form>}
+          {priced && <dl className={`grid gap-2 ${panel}`} style={spacing}>
+            <div className="flex justify-between gap-2"><dt>{t('orderSubtotal')}</dt><dd>{fmt(subtotal / 100)}</dd></div>
+            {discount && <div className="flex justify-between gap-2 text-gold-light"><dt>{t('orderDiscount')}</dt><dd>−{fmt(orderDiscount / 100)}</dd></div>}
+          </dl>}
+          <button type="button" className={outline} style={spacing} onClick={() => go(1)}>{t('addService')}</button>
+        </>
+      )}
 
-          <Card n={4} title={t('discountTitle')} hint={t('discountHint')}>
-            {discount ? (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10" style={{ padding: '0.8rem 1rem' }}>
-                <span className="font-bold text-emerald-300">
-                  ✓ <span dir="ltr">{discount.code}</span> — {t('applied')}
-                </span>
-                <button type="button" onClick={() => { setDiscount(null); setCode(''); }} className="text-sm font-bold text-red-300 hover:underline">
-                  {t('remove')}
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="flex gap-2">
-                  <input
-                    dir="ltr"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.toUpperCase())}
-                    onKeyDown={(e) => e.key === 'Enter' && applyCode()}
-                    placeholder={t('codePlaceholder')}
-                    style={{ padding: '0.75rem 1rem' }}
-                    className={`${inputClass} text-start font-bold tracking-widest`}
-                  />
-                  <button type="button" onClick={applyCode} disabled={codeBusy || !code.trim()} style={{ padding: '0.75rem 1.5rem' }} className="shrink-0 rounded-xl border border-gold/50 font-bold text-gold transition hover:bg-gold hover:text-navy disabled:opacity-50">
-                    {codeBusy ? '...' : t('apply')}
-                  </button>
-                </div>
-                {codeMsg && <p className="text-sm text-red-300" style={{ marginBlockStart: '0.6rem' }}>{codeMsg}</p>}
-              </>
-            )}
-          </Card>
-        </div>
+      {step === 4 && <section className={`flex flex-col gap-3 ${panel}`} style={spacing}>
+        <h1 className="text-xl font-bold text-gold">{card ? p('cardTitle') : t('payment')}</h1>
+        {card ? <><MockCardForm {...card} /><Link href={orderSuccessPath(card.orderId)} className="text-sm text-gold-light underline">{t('viewOrder')}</Link></> :
+          priced ? <PaymentOptions total={total} value={option} onChange={setOption} format={fmt} disabled={busy} onlineAvailable={mock} /> :
+            <p className="text-muted">{t('hotelFollowUp')}</p>}
+        {!card && <button type="button" className="self-start text-gold-light underline" disabled={busy} onClick={() => go(3)}>{t('review')}</button>}
+      </section>}
 
-        {/* ================= الملخص ================= */}
-        <aside className="rounded-3xl border border-gold/40 bg-linear-to-br from-navy-light to-navy shadow-2xl shadow-black/40 lg:sticky lg:top-40" style={{ padding: '1.5rem' }}>
-          <h2 className="text-xl font-extrabold text-gold" style={{ marginBlockEnd: '1.1rem' }}>{t('summaryTitle')}</h2>
-
-          <div className="flex flex-col gap-3 text-sm">
-            <div className="flex justify-between gap-3">
-              <span className="text-muted">
-                {isCar ? t('unitCar') : t('unitApt')} × {days || 0}
-              </span>
-              <span className="font-bold text-white">{fmt(totals.base)}</span>
-            </div>
-
-            {chosen.map((e) => (
-              <div key={e.id} className="flex justify-between gap-3">
-                <span className="text-muted">{isAr ? e.name_ar : e.name_en}</span>
-                <span className="font-bold text-white">
-                  {fmt((currency === 'EGP' ? e.price_egp : e.price_usd) * (e.per_day ? days : 1))}
-                </span>
-              </div>
-            ))}
-
-            {totals.discountAmount > 0 && (
-              <div className="flex justify-between gap-3 text-emerald-300">
-                <span>{t('discountLine')}</span>
-                <span className="font-bold">− {fmt(totals.discountAmount)}</span>
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between border-t border-line" style={{ marginBlock: '1.1rem', paddingBlockStart: '1.1rem' }}>
-            <span className="font-bold text-white">{t('total')}</span>
-            <span className="text-2xl font-extrabold text-gold-light">{fmt(totals.total)}</span>
-          </div>
-
-          <PaymentOptions total={totals.total} value={paymentOption} onChange={setPaymentOption}
-            format={fmt} disabled={submitting} />
-
-          {!loggedIn && (
-            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 text-center" style={{ padding: '0.9rem', marginBlockEnd: '1rem' }}>
-              <p className="text-sm text-amber-300" style={{ marginBlockEnd: '0.6rem' }}>{t('loginText')}</p>
-              <div className="flex justify-center gap-2">
-                <Link href={loginHref} style={{ padding: '0.4rem 1.1rem' }} className="rounded-lg bg-gold text-sm font-bold text-navy">{t('loginBtn')}</Link>
-                <Link href={signupHref} style={{ padding: '0.4rem 1.1rem' }} className="rounded-lg border border-gold text-sm font-bold text-gold">{t('signupBtn')}</Link>
-              </div>
-            </div>
-          )}
-
-          {error && (
-            <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 text-center text-sm text-red-300" style={{ padding: '0.7rem 0.9rem', marginBlockEnd: '1rem' }}>
-              {error}
-            </p>
-          )}
-
-          <button
-            type="button"
-            onClick={submit}
-            disabled={!canSubmit || submitting}
-            style={{ padding: '0.9rem 1.5rem' }}
-            className="w-full rounded-xl bg-linear-to-br from-gold to-gold-light text-lg font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
-          >
-            {submitting ? t('processing') : payment(paymentOption === 'on_arrival' ? 'reserve' : 'continue')}
-          </button>
-
-          {days === 0 && <p className="text-center text-xs text-muted" style={{ marginBlockStart: '0.7rem' }}>{t('selectDatesHint')}</p>}
-        </aside>
-      </div>
-    </div>
+      {step === 4 && !loggedIn && <Link className={outline} style={spacing} href="/login?next=%2Fbooking">{b('loginBtn')}</Link>}
+      {error && <p role="alert" className="text-gold-light">{errorText(error)}</p>}
+      {!card && (
+        <footer className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/40 bg-navy" style={{ padding: '0.7rem 1rem max(0.7rem, env(safe-area-inset-bottom))' }}>
+          <strong className="text-gold-light">{b('total')} · {fmt(step === 2 ? (subtotal - (editing ? lines[cart.indexOf(editing)].subtotal : 0) + toCents(detailTotal)) / 100 : total)}</strong>
+          {step === 2 ? <button type="submit" form="booking-details" className={action} style={spacing}>{t('next')}</button> :
+            <button type="button" className={action} style={spacing} disabled={busy || !cart.length || (step === 4 && !loggedIn)}
+              onClick={() => step === 4 ? void submit() : go(step === 1 ? 3 : 4)}>
+              {busy ? b('processing') : step === 1 ? t('review') : nextLabel}
+            </button>}
+        </footer>
+      )}
+    </main>
   );
 }

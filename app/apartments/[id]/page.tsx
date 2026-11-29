@@ -1,10 +1,11 @@
-import ItemDetails from '@/app/components/details/ItemDetails';
+﻿import CatalogDetailPage, { catalogMetadata } from '@/app/components/details/CatalogDetailPage';
 
-export default async function ApartmentDetailsPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  return <ItemDetails type="apartment" id={id} />;
+type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  return catalogMetadata('apartment', (await params).id);
+}
+
+export default async function Page({ params }: Props) {
+  return <CatalogDetailPage type="apartment" id={(await params).id} />;
 }

@@ -3,13 +3,25 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/app/lib/supabase/client';
 import type { BookingStatus, PaymentOption } from '@/app/lib/booking-payment';
-import { Payment as payment } from '@/messages/ar.json';
+import type { BookingType } from '@/app/lib/booking-details';
+import { groupBookings } from '@/app/lib/booking-groups';
+import { bookingDetailLines, type BookingSummaryDetails } from '@/app/lib/booking-summary';
+import { round2 } from '@/app/lib/pricing';
+import { AdminBookings as adminText, Booking as bookingText, Order as orderText, Account as accountText, Payment as payment } from '@/messages/ar.json';
 
 type Status = BookingStatus;
-type Kind = 'car' | 'apartment' | 'airport';
+type Kind = BookingType;
+const orderLabel = (key: string) => orderText[key as keyof typeof orderText] ?? key;
+const bookingLabel = (key: string) => bookingText[key as keyof typeof bookingText] ?? key;
 
 type Booking = {
   id: string;
+  order_id: string | null;
+  details: BookingSummaryDetails;
+  zone_id: string | null;
+  zone_days: number | null;
+  zone_fee: number;
+  zone_name: string | null;
   booking_type: Kind;
   service_time: string | null;
   flight_number: string | null;
@@ -60,10 +72,11 @@ const dateTimeAr = (iso: string) =>
 
 const STATUS_LABEL: Record<Status, string> = {
   paid: 'مدفوع', pending: 'معلّق', cancelled: 'ملغي',
-  deposit_paid: payment.adminDepositPaid, reserved: payment.adminReserved,
+  deposit_paid: payment.adminDepositPaid, reserved: payment.adminReserved, requested: accountText.status_requested,
 };
 const canCollect = (status: Status) => status === 'deposit_paid' || status === 'reserved';
 const STATUS_STYLE: Record<Status, string> = {
+  requested: 'border-gold/50 bg-gold/10 text-gold-light',
   paid: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
   pending: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
   deposit_paid: 'border-gold/50 bg-gold/15 text-gold-light',
@@ -124,6 +137,9 @@ export default function AdminBookingsPage() {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [type, setType] = useState<TypeFilter>('all');
+  const [orderFilter, setOrderFilter] = useState('');
+  const [hotelPrice, setHotelPrice] = useState('');
+  const [hotelStatus, setHotelStatus] = useState<'reserved' | 'pending'>('reserved');
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -135,11 +151,15 @@ export default function AdminBookingsPage() {
     setError('');
 
     const db = createClient();
-    const { data, error: err } = await db.from('bookings')
+    const [{ data, error: err }, zones] = await Promise.all([db.from('bookings')
       .select(
         '*, cars(name_ar), apartments(name_ar), airport_services(name_ar), discount_codes(code), booking_extras(quantity, unit_price, extras(name_ar)), booking_finance(*), payments(id, status, amount, currency, provider, created_at)'
       )
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false }),
+    fetch('/api/admin/zones').then(async (response): Promise<{ id: string; name_ar: string }[]> =>
+      response.ok ? response.json() : []).catch(() => []),
+    ]);
+    const zoneNames = new Map(zones.map((zone) => [zone.id, zone.name_ar]));
 
     setOwnerError('');
     const ownerNames = new Map<string, string>();
@@ -166,6 +186,12 @@ export default function AdminBookingsPage() {
           const fin = one<any>(b.booking_finance);
           return {
             id: b.id,
+            order_id: b.order_id,
+            details: { ...b, type: b.booking_type },
+            zone_id: b.zone_id,
+            zone_days: b.zone_days ?? null,
+            zone_fee: Number(b.zone_fee ?? 0),
+            zone_name: zoneNames.get(b.zone_id) ?? null,
             booking_type: b.booking_type,
             service_time: b.service_time,
             flight_number: b.flight_number,
@@ -290,8 +316,37 @@ export default function AdminBookingsPage() {
     setBusyId(null);
   }
 
+  async function priceHotel(booking: Booking) {
+    if (busyId || booking.status !== 'requested' || booking.booking_type !== 'hotel') return;
+    const unit = Number(hotelPrice);
+    if (!Number.isFinite(unit) || unit < 0.01 || unit > 9999999999.99 || round2(unit) !== unit) {
+      setActionError(adminText.invalidPrice);
+      return;
+    }
+    setBusyId(booking.id);
+    setActionError('');
+    const { error } = await createClient().from('bookings').update({
+      unit_price: unit, total: round2(unit * booking.days), status: hotelStatus,
+      payment_option: hotelStatus === 'reserved' ? 'on_arrival' : 'full',
+    }).eq('id', booking.id).eq('booking_type', 'hotel').eq('status', 'requested').select('id').single();
+    if (error) setActionError(error.message);
+    else {
+      await load();
+      showToast(adminText.pricedHotel);
+    }
+    setBusyId(null);
+  }
+
+  const orderCounts = useMemo(() => new Map(groupBookings(items).map((group) => [group.id, group.bookings.length])), [items]);
+  function orderBadge(id: string) {
+    const count = orderCounts.get(id) ?? 0;
+    return <span className="rounded-full border border-gold/40 text-xs font-bold text-gold-light" style={{ padding: '0.25rem 0.65rem' }}>
+      {count > 1 ? orderText.combined.replace('{count}', num(count)) : adminText.orderNumber} · <bdi>{ref(id)}</bdi>
+    </span>;
+  }
+
   const counts = useMemo(() => {
-    const c = { all: items.length, pending: 0, paid: 0, cancelled: 0, deposit_paid: 0, reserved: 0 };
+    const c = { all: items.length, pending: 0, paid: 0, cancelled: 0, deposit_paid: 0, reserved: 0, requested: 0 };
     items.forEach((b) => (c[b.status] += 1));
     return c;
   }, [items]);
@@ -309,12 +364,14 @@ export default function AdminBookingsPage() {
     return items.filter((b) => {
       if (status !== 'all' && b.status !== status) return false;
       if (type !== 'all' && b.booking_type !== type) return false;
+      if (orderFilter && !b.order_id?.toLowerCase().startsWith(orderFilter.trim().toLowerCase())) return false;
       if (!q) return true;
       return `${ref(b.id)} ${b.customer_name ?? ''} ${b.customer_phone ?? ''} ${b.item_name}`
         .toLowerCase()
         .includes(q);
     });
-  }, [items, query, status, type]);
+  }, [items, query, status, type, orderFilter]);
+  const groups = useMemo(() => groupBookings(list), [list]);
 
   const selected = items.find((b) => b.id === selectedId) ?? null;
 
@@ -322,6 +379,8 @@ export default function AdminBookingsPage() {
     setActionError('');
     setConfirm(null);
     setSelectedId(b.id);
+    setHotelPrice('');
+    setHotelStatus('reserved');
   };
 
   const renderBadge = ({ s }: { s: Status }) => (
@@ -424,6 +483,12 @@ export default function AdminBookingsPage() {
           className="w-full rounded-xl border border-line bg-navy-light text-white placeholder:text-muted/60 focus:border-gold focus:outline-none lg:max-w-2xl"
         />
 
+        <label className="grid gap-1 text-sm text-muted lg:max-w-2xl">
+          {adminText.filterByOrder}
+          <input type="search" dir="ltr" value={orderFilter} maxLength={36} placeholder="AB12CD34"
+            onChange={(event) => setOrderFilter(event.target.value)}
+            className="rounded-xl border border-line bg-navy-light text-white focus:border-gold focus:outline-none" style={{ padding: '0.6rem 1rem' }} />
+        </label>
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
@@ -432,6 +497,7 @@ export default function AdminBookingsPage() {
               ['paid', 'مدفوع'],
               ['deposit_paid', STATUS_LABEL.deposit_paid],
               ['reserved', STATUS_LABEL.reserved],
+              ['requested', STATUS_LABEL.requested],
               ['cancelled', 'ملغي'],
             ] as const
           ).map(([k, label]) => (
@@ -458,6 +524,7 @@ export default function AdminBookingsPage() {
               ['car', 'سيارات'],
               ['apartment', 'شقق'],
               ['airport', payment.adminAirport],
+              ['hotel', orderText.hotel],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -520,8 +587,9 @@ export default function AdminBookingsPage() {
                   ))}
                 </tr>
               </thead>
-              <tbody>
-                {list.map((b) => (
+              {groups.map((group) => <tbody key={group.id}>
+                {group.orderId && <tr className="border-b border-line bg-navy"><td colSpan={7} style={{ padding: '0.6rem 1rem' }}>{orderBadge(group.orderId)}</td></tr>}
+                {group.bookings.map((b) => (
                   <tr key={b.id} className="border-b border-line/60 transition hover:bg-navy/50">
                     <td style={{ padding: '0.9rem 1rem' }}>
                       <p dir="ltr" className="text-start font-bold text-gold-light">
@@ -557,13 +625,16 @@ export default function AdminBookingsPage() {
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </tbody>)}
             </table>
           </div>
 
           {/* كروت للموبايل والتابلت */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:hidden">
-            {list.map((b) => (
+          <div className="grid gap-4 lg:hidden">
+            {groups.map((group) => <section key={group.id} className="grid gap-3">
+              {group.orderId && <div>{orderBadge(group.orderId)}</div>}
+              <div className="grid gap-3 sm:grid-cols-2">
+            {group.bookings.map((b) => (
               <div
                 key={b.id}
                 className="flex flex-col gap-3 rounded-2xl border border-line bg-navy-light"
@@ -599,6 +670,8 @@ export default function AdminBookingsPage() {
                 {renderRowActions({ b: b })}
               </div>
             ))}
+              </div>
+            </section>)}
           </div>
         </>
       )}
@@ -637,7 +710,7 @@ export default function AdminBookingsPage() {
             <div className="flex flex-col gap-4 overflow-y-auto" style={{ padding: '1.25rem' }}>
               {/* الخدمة والتواريخ */}
               <section className="rounded-2xl border border-line bg-navy/50" style={{ padding: '1rem 1.1rem' }}>
-                <p className="text-xs text-muted">{selected.booking_type === 'airport' ? payment.adminAirport : selected.booking_type === 'car' ? 'سيارة' : 'شقة'}</p>
+                <p className="text-xs text-muted">{selected.booking_type === 'airport' ? payment.adminAirport : selected.booking_type === 'car' ? 'سيارة' : selected.booking_type === 'hotel' ? orderText.hotel : 'شقة'}</p>
                 <p className="text-lg font-bold text-white">{selected.item_name}</p>
                 <OwnerCommission booking={selected} />
                 {selected.owner_id && selected.owner_share_egp !== null && (
@@ -660,6 +733,38 @@ export default function AdminBookingsPage() {
                   ))}
                 </div>
               </section>
+
+              {(selected.booking_type !== 'apartment' || selected.zone_id) && <section className="grid gap-3 rounded-2xl border border-line bg-navy/50" style={{ padding: '1rem 1.1rem' }}>
+                <h3 className="font-bold text-gold">{orderText.details}</h3>
+                <dl className="grid gap-2 sm:grid-cols-2">
+                  {bookingDetailLines(selected.details, 'ar', orderLabel, bookingLabel).map(({ label, value, href }) => <div key={label}>
+                    <dt className="text-xs text-muted">{label}</dt>
+                    <dd className="whitespace-pre-line [overflow-wrap:anywhere]">{href ? <a href={href} target="_blank" rel="noreferrer" className="text-gold-light underline">{value}</a> : value}</dd>
+                  </div>)}
+                  {(selected.booking_type === 'car' || selected.booking_type === 'airport') && <>
+                    <div><dt className="text-xs text-muted">{orderText.zone}</dt><dd>{selected.zone_name ?? (selected.zone_id || selected.zone_fee ? adminText.outsideCairo : orderText.insideCairo)}</dd></div>
+                    {selected.zone_days !== null && <div><dt className="text-xs text-muted">{orderText.zoneDays}</dt><dd>{num(selected.zone_days)}</dd></div>}
+                    <div><dt className="text-xs text-muted">{orderText.zoneFee}</dt><dd>{money(selected.zone_fee, selected.currency)}</dd></div>
+                  </>}
+                </dl>
+              </section>}
+
+              {selected.booking_type === 'hotel' && selected.status === 'requested' && <form className="grid gap-3 rounded-2xl border border-gold/40 bg-navy" style={{ padding: '1rem' }}
+                onSubmit={(event) => { event.preventDefault(); void priceHotel(selected); }}>
+                <h3 className="font-bold text-gold">{adminText.priceHotel}</h3>
+                <label className="grid gap-1">{adminText.nightlyPrice} ({selected.currency})
+                  <input type="number" min="0.01" max="9999999999.99" step="0.01" value={hotelPrice} required
+                    onChange={(event) => setHotelPrice(event.target.value)} className="rounded-xl border border-line bg-navy-light" style={{ padding: '0.65rem 0.85rem' }} />
+                </label>
+                <p>{'الإجمالي'} · {money(round2((Number(hotelPrice) || 0) * selected.days), selected.currency)}</p>
+                <label className="grid gap-1">{adminText.nextStatus}
+                  <select value={hotelStatus} onChange={(event) => setHotelStatus(event.target.value === 'pending' ? 'pending' : 'reserved')}
+                    className="rounded-xl border border-line bg-navy-light" style={{ padding: '0.65rem 0.85rem' }}>
+                    <option value="reserved">{STATUS_LABEL.reserved}</option><option value="pending">{STATUS_LABEL.pending}</option>
+                  </select>
+                </label>
+                <button className="justify-self-start rounded-xl bg-gold font-bold text-navy disabled:opacity-50" style={{ padding: '0.65rem 1rem' }} disabled={!!busyId}>{adminText.savePrice}</button>
+              </form>}
 
               {/* العميل */}
               <section className="rounded-2xl border border-line bg-navy/50" style={{ padding: '1rem 1.1rem' }}>
@@ -716,6 +821,9 @@ export default function AdminBookingsPage() {
                     </div>
                   ))}
 
+                  {selected.zone_fee > 0 && <div className="flex justify-between gap-3">
+                    <span className="text-muted">{orderText.zoneFee}</span><span>{money(selected.zone_fee, selected.currency)}</span>
+                  </div>}
                   {selected.discount_amount > 0 && (
                     <div className="flex justify-between gap-3 text-emerald-300">
                       <span>

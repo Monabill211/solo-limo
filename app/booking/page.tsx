@@ -1,5 +1,5 @@
-import AirportBooking from '@/app/components/booking/AirportBooking';
-import BookingClient from '@/app/components/booking/BookingClient';
+﻿import BookingClient from '@/app/components/booking/BookingClient';
+import { isBookingType } from '@/app/lib/booking-details';
 
 export default async function BookingPage({
   searchParams,
@@ -7,9 +7,6 @@ export default async function BookingPage({
   searchParams: Promise<{ type?: string; id?: string }>;
 }) {
   const { type, id } = await searchParams;
-  const itemId = id ?? '';
-
-  if (type === 'airport') return <AirportBooking id={itemId} />;
-
-  return <BookingClient type={type === 'apartment' ? 'apartment' : 'car'} id={itemId} />;
+  const kind = isBookingType(type) && (type === 'hotel' || typeof id === 'string') ? type : undefined;
+  return <BookingClient key={`${kind ?? ''}:${id ?? ''}`} type={kind} id={id ?? ''} mock={process.env.PAYMENT_MODE === 'mock'} />;
 }

@@ -1,47 +1,47 @@
-export type Currency = 'EGP' | 'USD';
+﻿export type Currency = 'EGP' | 'USD';
+export type Discount = { type: 'percent' | 'fixed'; value: number };
 
-export const round2 = (n: number) => Math.round(n * 100) / 100;
+export const toCents = (amount: number) => Math.round(amount * 100);
+export const round2 = (amount: number) => toCents(amount) / 100;
 
-export function computeTotals(input: {
-  unit: number;
-  days: number;
-  currency: Currency;
-  rate: number; // سعر الدولار بالجنيه
-  extras: { price: number; perDay: boolean }[];
-  discount?: { type: 'percent' | 'fixed'; value: number } | null;
-}) {
-  const base = round2(input.unit * input.days);
-  const extrasTotal = round2(
-    input.extras.reduce((s, e) => s + (e.perDay ? e.price * input.days : e.price), 0)
-  );
-  const subtotal = round2(base + extrasTotal);
-
-  let discountAmount = 0;
-  if (input.discount) {
-    discountAmount =
-      input.discount.type === 'percent'
-        ? (subtotal * input.discount.value) / 100
-        : input.currency === 'EGP'
-          ? input.discount.value
-          : input.discount.value / input.rate; // المبلغ الثابت بالجنيه
-    discountAmount = round2(Math.min(discountAmount, subtotal));
-  }
-
-  return {
-    base,
-    extrasTotal,
-    subtotal,
-    discountAmount,
-    total: round2(Math.max(0, subtotal - discountAmount)),
-  };
+export function bookingSubtotal(unit: number, days: number, zoneRate: number, zoneDays: number, extras: { price: number; perDay: boolean }[]) {
+  const zoneFee = toCents(zoneRate) * zoneDays;
+  const extrasTotal = extras.reduce((sum, extra) => sum + toCents(extra.price) * (extra.perDay ? days : 1), 0);
+  return { zoneFee, extrasTotal, subtotal: toCents(unit) * days + extrasTotal + zoneFee };
 }
 
-// بيرجّع سبب رفض الكود، أو null لو الكود سليم
-export function discountProblem(d: any, userId: string) {
-  if (!d) return 'discount_invalid';
-  if (!d.active) return 'discount_inactive';
-  if (d.expires_at && new Date(d.expires_at) < new Date()) return 'discount_expired';
-  if (d.max_uses !== null && d.used_count >= d.max_uses) return 'discount_used_up';
-  if (d.customer_id && d.customer_id !== userId) return 'discount_not_yours';
+export function allocateOrderDiscount(subtotals: number[], discount: Discount | null, currency: Currency, rate: number) {
+  if (!discount) return subtotals.map(() => 0);
+  if (discount.type === 'percent') {
+    const percent = BigInt(toCents(discount.value));
+    return subtotals.map((subtotal) => Number((BigInt(subtotal) * percent + BigInt(5000)) / BigInt(10000)));
+  }
+
+  const orderSubtotal = subtotals.reduce((sum, subtotal) => sum + subtotal, 0);
+  const amount = Math.min(orderSubtotal, toCents(discount.value / (currency === 'USD' ? rate : 1)));
+  if (amount === 0) return subtotals.map(() => 0);
+  const denominator = BigInt(orderSubtotal);
+  let remaining = amount;
+  let remainingSubtotal = orderSubtotal;
+  return subtotals.map((subtotal, index) => {
+    remainingSubtotal -= subtotal;
+    const proportional = Number((BigInt(amount) * BigInt(subtotal) + denominator / BigInt(2)) / denominator);
+    const share = index === subtotals.length - 1 ? remaining :
+      Math.max(remaining - remainingSubtotal, Math.min(proportional, remaining, subtotal));
+    remaining -= share;
+    return share;
+  });
+}
+
+type DiscountRules = {
+  active: boolean; expires_at: string | null; max_uses: number | null; used_count: number; customer_id: string | null;
+};
+
+export function discountProblem(discount: DiscountRules | null, userId: string) {
+  if (!discount) return 'discount_invalid';
+  if (!discount.active) return 'discount_inactive';
+  if (discount.expires_at && new Date(discount.expires_at).getTime() <= Date.now()) return 'discount_expired';
+  if (discount.max_uses !== null && discount.used_count >= discount.max_uses) return 'discount_used_up';
+  if (discount.customer_id && discount.customer_id !== userId) return 'discount_not_yours';
   return null;
 }

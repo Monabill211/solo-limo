@@ -1,113 +1,29 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
-import { createClient } from '@/app/lib/supabase/client';
+import type { CatalogItem } from '@/app/lib/public-catalog';
 import { useCurrency } from '@/app/providers/CurrencyProvider';
 
 const WHATSAPP_URL = 'https://wa.me/201044443195';
 
 type Kind = 'car' | 'apartment';
 
-type Row = {
-  id: string;
-  name_ar: string;
-  name_en: string;
-  description_ar: string | null;
-  description_en: string | null;
-  images: string[] | null;
-  price_egp: number;
-  price_usd: number;
-  // سيارات
-  brand?: string | null;
-  model?: string | null;
-  year?: number | null;
-  seats?: number | null;
-  // شقق
-  location_ar?: string | null;
-  location_en?: string | null;
-  bedrooms?: number | null;
-  max_guests?: number | null;
-  amenities?: string[] | null;
-};
-
-export default function ItemDetails({ type, id }: { type: Kind; id: string }) {
+export default function ItemDetails({ type, row }: { type: Kind; row: CatalogItem }) {
   const t = useTranslations('Details');
+  const seo = useTranslations('Seo');
   const am = useTranslations('ApartmentsPage');
   const isAr = useLocale() === 'ar';
   const { currency } = useCurrency();
   const isCar = type === 'car';
 
-  const [row, setRow] = useState<Row | null>(null);
-  const [loading, setLoading] = useState(true);
   const [active, setActive] = useState(0);
-
-  useEffect(() => {
-    let alive = true;
-
-    createClient()
-      .from(isCar ? 'cars' : 'apartments')
-      .select('*')
-      .eq('id', id)
-      .eq('active', true)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (!alive) return;
-        if (!error && data) {
-          setRow({
-            ...(data as Row),
-            price_egp: Number((data as any).price_egp),
-            price_usd: Number((data as any).price_usd),
-            images: (data as any).images ?? [],
-            amenities: (data as any).amenities ?? [],
-          });
-        }
-        setLoading(false);
-      });
-
-    return () => {
-      alive = false;
-    };
-  }, [id, isCar]);
-
   const backHref = isCar ? '/cars' : '/apartments';
   const backLabel = isCar ? t('backCars') : t('backApartments');
 
-  if (loading) {
-    return (
-      <div className="w-full max-w-6xl" style={{ marginInline: 'auto', padding: '2.5rem 1rem' }}>
-        <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
-          <div className="aspect-[4/3] animate-pulse rounded-3xl border border-line bg-navy-light" />
-          <div className="flex flex-col gap-4">
-            <div className="h-8 w-2/3 animate-pulse rounded bg-white/10" />
-            <div className="h-5 w-1/2 animate-pulse rounded bg-white/5" />
-            <div className="h-40 animate-pulse rounded-3xl border border-line bg-navy-light" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!row) {
-    return (
-      <div className="text-center" style={{ padding: '5rem 1rem' }}>
-        <p className="text-2xl font-bold text-white" style={{ marginBlockEnd: '0.6rem' }}>
-          {t('notFoundTitle')}
-        </p>
-        <p className="text-muted" style={{ marginBlockEnd: '1.5rem' }}>{t('notFoundText')}</p>
-        <Link
-          href={backHref}
-          style={{ padding: '0.7rem 1.8rem' }}
-          className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy"
-        >
-          {backLabel}
-        </Link>
-      </div>
-    );
-  }
-
-  const name = isAr ? row.name_ar : row.name_en;
+  const name = (isAr ? row.name_ar : row.name_en) || (isAr ? row.name_en : row.name_ar);
   const desc = isAr ? row.description_ar : row.description_en;
   const location = isAr ? row.location_ar : row.location_en;
   const images = row.images ?? [];
@@ -153,16 +69,18 @@ export default function ItemDetails({ type, id }: { type: Kind; id: string }) {
         ← {backLabel}
       </Link>
 
+      <h1 className="sr-only">{name}</h1>
       <div className="grid items-start gap-8 lg:grid-cols-[1.4fr_1fr]">
         {/* ================= المعرض ================= */}
         <div className="flex flex-col gap-3">
           <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-line bg-navy-light">
             {count > 0 ? (
-              <img
+              <Image
                 key={images[active]}
                 src={images[active]}
-                alt={name}
-                className="h-full w-full animate-[fadeIn_0.4s_ease-out] object-cover"
+                alt={seo('galleryAlt', { name, number: active + 1 })}
+                fill unoptimized preload={active === 0} sizes="(min-width: 1024px) 58vw, 100vw"
+                className="animate-[fadeIn_0.4s_ease-out] object-cover"
               />
             ) : (
               <div aria-hidden="true" className="h-full w-full bg-linear-to-br from-navy-light to-navy" />
@@ -198,7 +116,7 @@ export default function ItemDetails({ type, id }: { type: Kind; id: string }) {
                     i === active ? 'border-gold' : 'border-line opacity-60 hover:opacity-100'
                   }`}
                 >
-                  <img src={src} alt="" className="h-full w-full object-cover" />
+                  <img src={src} alt={seo('galleryAlt', { name, number: i + 1 })} className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>
@@ -244,7 +162,7 @@ export default function ItemDetails({ type, id }: { type: Kind; id: string }) {
             >
               {isCar ? t('badgeCar') : t('badgeApartment')}
             </span>
-            <h1 className="text-3xl font-extrabold leading-snug text-white md:text-4xl">{name}</h1>
+            <p aria-hidden="true" className="text-3xl font-extrabold leading-snug text-white md:text-4xl">{name}</p>
             {!isCar && location && (
               <p className="flex items-center gap-1.5 text-muted" style={{ marginBlockStart: '0.5rem' }}>
                 {location}

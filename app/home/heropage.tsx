@@ -2,10 +2,12 @@
 // صورة الخلفية: حطها في  public/hero.jpg  (الأفضل عرضها 1920px وفوق)
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { Cinzel } from 'next/font/google';
 
 const brand = Cinzel({
+  display: 'swap',
   subsets: ['latin'],
   weight: ['600', '700'],
   variable: '--font-brand',
@@ -29,14 +31,13 @@ const SERVICES = [
 
 export default function HeroPage() {
   const t = useTranslations('Heropage');
+  const seo = useTranslations('Seo');
 
   return (
     <section className="relative isolate overflow-hidden bg-navy">
       {/* ---------- صورة الخلفية ---------- */}
-      <div
-        className="absolute inset-0 -z-20 bg-cover bg-center"
-        style={{ backgroundImage: "url('/hero.png')" }}
-      />
+      <Image src="/hero.png" alt={seo('heroAlt')} fill preload sizes="100vw"
+        className="-z-20 object-cover object-center" />
 
       {/* ---------- طبقات التغميق عشان الكلام يبان ---------- */}
       <div className="absolute inset-0 -z-10 bg-linear-to-t from-navy via-navy/55 to-navy/30" />
@@ -54,7 +55,7 @@ export default function HeroPage() {
       >
         {/* ---------- الكلام ---------- */}
         <div className="max-w-2xl">
-<h2
+<p
   className="brand-title text-5xl md:text-7xl font-bold text-center"
   style={{
     marginBottom: 45,
@@ -65,7 +66,7 @@ export default function HeroPage() {
   }}
 >
   Solo Limo
-</h2> 
+</p>
      <h1
             className="text-4xl font-extrabold leading-tight text-white md:text-6xl md:leading-tight"
             style={{ marginBlockEnd: '1.25rem' }}

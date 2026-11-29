@@ -1,3 +1,5 @@
+import { AdminZones } from '@/messages/ar.json';
+
 // كل نصوص الداش بورد عربي ثابت، ومش بتتأثر بلغة الموقع
 
 const T = {
@@ -15,6 +17,7 @@ const T = {
   groupSite: 'الموقع',
   dashboard: 'الرئيسية',
   bookings: 'الحجوزات',
+  zones: AdminZones.title,
   cars: 'السيارات',
   apartments: 'الشقق الفندقية',
   extras: 'الإضافات',

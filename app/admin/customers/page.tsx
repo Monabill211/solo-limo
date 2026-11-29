@@ -1,6 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { BookingStatus } from '@/app/lib/booking-payment';
+import type { BookingType } from '@/app/lib/booking-details';
+import { Account, Order } from '@/messages/ar.json';
 import { createClient } from '../../lib/supabase/client';
 
 type Customer = {
@@ -14,14 +17,15 @@ type Customer = {
 type Booking = {
   id: string;
   user_id: string;
-  booking_type: 'car' | 'apartment';
-  status: 'pending' | 'paid' | 'cancelled';
+  booking_type: BookingType;
+  status: BookingStatus;
   total: number;
   total_egp: number;
   currency: 'EGP' | 'USD';
   start_date: string;
   end_date: string;
   created_at: string;
+  item_name_ar: string | null;
   cars: { name_ar: string } | null;
   apartments: { name_ar: string } | null;
 };
@@ -36,8 +40,14 @@ const num = (n: number) => new Intl.NumberFormat(LOC).format(n);
 const dateAr = (iso: string) =>
   new Intl.DateTimeFormat(LOC, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
 
-const STATUS_LABEL = { paid: 'مدفوع', pending: 'معلّق', cancelled: 'ملغي' } as const;
-const STATUS_STYLE = {
+const STATUS_LABEL: Record<BookingStatus, string> = {
+  paid: Account.status_paid, pending: Account.status_pending, cancelled: Account.status_cancelled,
+  deposit_paid: Account.status_deposit_paid, reserved: Account.status_reserved, requested: Account.status_requested,
+};
+const STATUS_STYLE: Record<BookingStatus, string> = {
+  requested: 'border-gold/50 bg-gold/10 text-gold-light',
+  reserved: 'border-line bg-navy text-gold-light',
+  deposit_paid: 'border-gold/50 bg-gold/15 text-gold-light',
   paid: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
   pending: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
   cancelled: 'border-red-500/40 bg-red-500/10 text-red-300',
@@ -88,7 +98,7 @@ export default function AdminCustomersPage() {
       supabase
         .from('bookings')
         .select(
-          'id, user_id, booking_type, status, total, total_egp, currency, start_date, end_date, created_at, cars(name_ar), apartments(name_ar)'
+          'id, user_id, booking_type, item_name_ar, status, total, total_egp, currency, start_date, end_date, created_at, cars(name_ar), apartments(name_ar)'
         )
         .order('created_at', { ascending: false }),
       fetch('/api/admin/customers')
@@ -601,7 +611,7 @@ export default function AdminCustomersPage() {
                       >
                         <div className="min-w-0">
                           <p className="truncate font-bold text-white">
-                            {b.cars?.name_ar ?? b.apartments?.name_ar ?? '—'}
+                            {b.item_name_ar ?? b.cars?.name_ar ?? b.apartments?.name_ar ?? Order[b.booking_type]}
                           </p>
                           <p className="text-xs text-muted">
                             {dateAr(b.start_date)} ← {dateAr(b.end_date)}

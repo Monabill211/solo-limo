@@ -40,6 +40,7 @@ const GROUPS = [
     title: 'groupManage',
     items: [
       { href: '/admin/bookings', key: 'bookings' },
+      { href: '/admin/zones', key: 'zones' },
       { href: '/admin/cars', key: 'cars' },
       { href: '/admin/apartments', key: 'apartments' },
       { href: '/admin/extras', key: 'extras' },

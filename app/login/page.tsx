@@ -1,6 +1,9 @@
+import { staticMetadata } from '@/app/lib/seo';
 import { cookies } from 'next/headers';
 import { safeReturnPath } from '../lib/return-path';
 import LoginForm from './LoginForm';
+
+export const generateMetadata = () => staticMetadata('login');
 
 export default async function LoginPage({ searchParams }: {
   searchParams: Promise<{ mode?: string; next?: string; error?: string }>;

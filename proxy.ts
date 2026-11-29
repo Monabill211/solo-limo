@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { bookingIdPattern } from './app/lib/booking-payment';
 import { getDashboardAccess } from './app/lib/admin-access';
 
 export async function proxy(request: NextRequest) {
@@ -16,7 +17,8 @@ export async function proxy(request: NextRequest) {
   const isPaymentReturn = request.nextUrl.pathname === '/booking/success';
   const hasPaymentReference =
     /^[a-zA-Z0-9_-]{1,80}$/.test(request.nextUrl.searchParams.get('booking') ?? '') ||
-    /^\d{1,24}$/.test(request.nextUrl.searchParams.get('order') ?? '');
+    /^\d{1,24}$/.test(request.nextUrl.searchParams.get('order') ?? '') ||
+    bookingIdPattern.test(request.nextUrl.searchParams.get('order') ?? '');
   if (isPaymentReturn && !hasPaymentReference) return NextResponse.next();
   const pendingCookies = new Map<string, { name: string; value: string; options: CookieOptions }>();
   const authHeaders = new Headers();

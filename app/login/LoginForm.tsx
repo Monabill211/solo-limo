@@ -86,6 +86,7 @@ export default function LoginForm({ signup, nextPath, confirmationFailed, confir
 }) {
   const t = useTranslations('Auth');
 
+  const brand = useTranslations('Brand');
   const [mode, setMode] = useState<Mode>(signup ? 'signup' : 'login');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -162,15 +163,15 @@ export default function LoginForm({ signup, nextPath, confirmationFailed, confir
 
           <img
             src="/logo.png"
-            alt="Solo Limo"
+            alt={brand('name')}
             className="relative h-24 w-auto drop-shadow-[0_0_24px_rgba(201,162,39,0.5)] md:h-36"
             style={{ marginBlockEnd: '1rem' }}
           />
 
           <div key={mode} className="relative animate-[fadeIn_0.5s_ease-out]">
-            <h2 className="text-2xl font-extrabold text-gold-light" style={{ marginBlockEnd: '0.5rem' }}>
+            <h1 className="text-2xl font-extrabold text-gold-light" style={{ marginBlockEnd: '0.5rem' }}>
               {isLogin ? t('welcomeBack') : t('joinUs')}
-            </h2>
+            </h1>
             <p className="hidden leading-8 text-muted md:block">
               {isLogin ? t('welcomeBackText') : t('joinUsText')}
             </p>
