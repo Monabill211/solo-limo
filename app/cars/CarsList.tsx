@@ -1,12 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { WhatsAppLink } from '@/app/components/layout/SocialLinks';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import type { CatalogItem } from '../lib/public-catalog';
 import { useCurrency } from '../providers/CurrencyProvider';
 
-const WHATSAPP_URL = 'https://wa.me/201044443195';
 
 type Car = CatalogItem;
 
@@ -113,6 +113,7 @@ export default function CarsList({ initial }: { initial: CatalogItem[] | null })
           </h1>
 
           <p className="text-lg leading-9 text-white/75">{t('intro')}</p>
+          <p className="text-sm font-semibold text-gold-light">{t('driverIntro')}</p>
         </div>
       </section>
 
@@ -301,6 +302,8 @@ export default function CarsList({ initial }: { initial: CatalogItem[] | null })
                       </h2>
 
                       <div className="flex flex-wrap gap-2">
+                        <span className="rounded-lg border border-gold/40 text-xs font-bold text-gold-light"
+                          style={{ padding: '0.2rem 0.65rem' }}>{t('withDriver')}</span>
                         {c.year && (
                           <span
                             className="rounded-lg border border-line text-xs font-bold text-muted"
@@ -394,15 +397,12 @@ export default function CarsList({ initial }: { initial: CatalogItem[] | null })
               {t('ctaText')}
             </p>
 
-            <a
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noreferrer"
+            <WhatsAppLink
               style={{ padding: '0.85rem 2.2rem' }}
               className="relative inline-block rounded-xl bg-linear-to-br from-gold to-gold-light text-lg font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40"
             >
               {t('ctaWhatsapp')}
-            </a>
+            </WhatsAppLink>
           </div>
         </div>
       </section>

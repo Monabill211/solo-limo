@@ -203,7 +203,7 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
     if (typeof validated === 'string') { setError(validated); return; }
     if (validated.zone_id && !zone) { setError('bad_zone'); return; }
     if (validated.extraIds.length !== selectedExtras.length) { setError('bad_extras'); return; }
-    if (data?.busy.some((range) => range.start < validated.end && range.end > validated.start)) {
+    if (type === 'apartment' && data?.busy.some((range) => range.start < validated.end && range.end > validated.start)) {
       setError('dates_taken');
       return;
     }
@@ -257,17 +257,17 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
             onChange={(airport_code, airport_name) => change({ airport_code, airport_name })} />
           {text('flight', t('flight'), 20)}
         </>}
-        {single ? text('start', t(arrival ? 'arrivalDate' : departure ? 'flightDate' : 'serviceDate'), 10, 'date') : <>
-          <h2 className="font-bold">{b('datesTitle')}</h2>
-          <RangeCalendar busy={data?.busy ?? []} start={draft.start ?? null} end={draft.end ?? null}
+        {airport ? text('start', t('serviceDate'), 10, 'date') : <>
+          <h2 className="font-bold">{single ? t(arrival ? 'arrivalDate' : departure ? 'flightDate' : 'serviceDate') : b('datesTitle')}</h2>
+          <RangeCalendar busy={data?.busy ?? []} start={draft.start || null} end={single ? null : draft.end || null} single={single}
             onChange={(start, end) => change({
               start: start ?? '', end: end ?? '',
               zone_days: draft.zone_id && start && end ? Math.min(draft.zone_days ?? 1, Math.max(1, diffDays(start, end))) : draft.zone_days,
             })} />
-          <dl className="grid grid-cols-2 gap-3 text-sm">
+          {!single && <dl className="grid grid-cols-2 gap-3 text-sm">
             <div><dt className="text-muted">{b(car ? 'startCar' : 'startApt')}</dt><dd><bdi>{draft.start || '—'}</bdi></dd></div>
             <div><dt className="text-muted">{b(car ? 'endCar' : 'endApt')}</dt><dd><bdi>{draft.end || '—'}</bdi></dd></div>
-          </dl>
+          </dl>}
         </>}
 
         {trip && text('time', t(airport ? 'serviceTime' : arrival ? 'arrivalTime' : 'pickupTime'), 5, 'time')}

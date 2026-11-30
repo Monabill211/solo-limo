@@ -5,7 +5,7 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { bookingTypes, type BookingType } from '@/app/lib/booking-details';
 import { amountDueNow, orderSuccessPath, type PaymentOption, type PendingCardBooking } from '@/app/lib/booking-payment';
-import { allocateOrderDiscount, bookingSubtotal, toCents, type Discount } from '@/app/lib/pricing';
+import { bookingSubtotal, toCents } from '@/app/lib/pricing';
 import { diffDays } from '@/app/lib/dates';
 import { useCurrency } from '@/app/providers/CurrencyProvider';
 import { createClient } from '@/app/lib/supabase/client';
@@ -21,7 +21,7 @@ const panel = 'rounded-2xl border border-line bg-navy-light';
 const action = 'rounded-xl bg-gold font-bold text-navy hover:bg-gold-light disabled:opacity-50';
 const outline = 'rounded-xl border border-line font-bold text-gold-light hover:border-gold';
 const spacing = { padding: '0.75rem 1rem' };
-type Coupon = Discount & { code: string; rate: number };
+type Coupon = { code: string; cartKey: string; lines: { eligible: boolean; amount: number; subtotal: number }[] };
 
 export default function BookingClient({ type, id, mock }: { type?: BookingType; id: string; mock: boolean }) {
   const t = useTranslations('Order');
@@ -41,6 +41,7 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
   const [loggedIn, setLoggedIn] = useState(false);
   const [code, setCode] = useState('');
   const [discount, setDiscount] = useState<Coupon | null>(null);
+  const [minimum, setMinimum] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
@@ -48,10 +49,16 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
   const currency = cart.find((item) => item.type !== 'hotel' &&
     (!item.unitPrices || (item.zone_id && !item.zoneRates)))?.currency ?? siteCurrency;
   const zoneRate = (item: CartItem) => item.zoneRates ? zoneRateIn(item.zoneRates, currency) : item.zoneFee;
+  const orderItems = cart.map((item) => ({ ...item, currency }));
+  const cartKey = JSON.stringify([currency, cart.map((item) => [
+    item.key, item.type, item.itemId, item.start, item.end, item.trip_type, item.extraIds, item.zone_id, item.zone_days,
+  ])]);
+  const applied = discount?.cartKey === cartKey ? discount : null;
   const priced = cart.some((item) => item.type !== 'hotel');
-  const showCard = step === 4 && !!(card || (priced && option !== 'on_arrival' && loggedIn));
+  const quoteNeedsRefresh = priced && !!discount && !applied;
+  const showCard = step === 4 && !!(card || (priced && !quoteNeedsRefresh && option !== 'on_arrival' && loggedIn));
   const fmt = (amount: number) => format.number(amount, { style: 'currency', currency });
-  const errorText = (key: string) => t.has(`err_${key}`) ? t(`err_${key}`) :
+  const errorText = (key: string) => t.has(`err_${key}`) ? t(`err_${key}`, { n: minimum, x: format.number(minimum) }) :
     b.has(`err_${key}`) ? b(`err_${key}`) :
     key === 'payment_unavailable' ? p('unavailable') : b('err_generic');
 
@@ -89,7 +96,7 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
   }
 
   function go(next: number) {
-    if (next === 4 && (step !== 3 || !cart.length || submitting.current)) return;
+    if (next === 4 && (step !== 3 || !cart.length || submitting.current || quoteNeedsRefresh)) return;
     setError('');
     setStep(next);
     save(cart, next);
@@ -114,12 +121,9 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
     return bookingSubtotal(item.unitPrices ? priceIn(item.unitPrices, currency) : item.unit, days, zoneRate(item), item.zone_days ?? 0,
       item.extras.map((extra) => ({ price: priceIn(extra, currency), perDay: extra.per_day })));
   });
-  const subtotals = lines.flatMap((line, index) => cart[index].type === 'hotel' ? [] : [line.subtotal]);
-  const discounts = allocateOrderDiscount(subtotals, discount, currency, discount?.rate ?? 1);
-  const subtotal = subtotals.reduce((sum, line) => sum + line, 0);
-  const orderDiscount = discounts.reduce((sum, line) => sum + line, 0);
-  let pricedIndex = 0;
-  const lineDiscounts = cart.map((item) => item.type === 'hotel' ? 0 : discounts[pricedIndex++]);
+  const lineDiscounts = cart.map((_, index) => applied?.lines[index]?.amount ?? 0);
+  const subtotal = lines.reduce((sum, line, index) => sum + (applied?.lines[index]?.subtotal ?? line.subtotal), 0);
+  const orderDiscount = lineDiscounts.reduce((sum, amount) => sum + amount, 0);
   const total = (subtotal - orderDiscount) / 100;
   const editing = cart.find((item) => item.key === editKey);
   const detailType = editing?.type ?? type;
@@ -132,14 +136,19 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
     setError('');
     try {
       const response = await fetch('/api/discounts/validate', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, items: orderItems }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
-      setDiscount(result);
-      try { sessionStorage.setItem(storageKey, JSON.stringify({ items: cart, step: 3, discount: result })); } catch {}
+      if (!response.ok) {
+        setMinimum(result.minimum ?? 0);
+        throw new Error(result.error);
+      }
+      const quote = { code: result.code, lines: result.lines, cartKey };
+      setDiscount(quote);
+      try { sessionStorage.setItem(storageKey, JSON.stringify({ items: cart, step: 3, discount: quote })); } catch {}
     } catch (cause) {
       setDiscount(null);
+      try { sessionStorage.setItem(storageKey, JSON.stringify({ items: cart, step: 3 })); } catch {}
       setError(cause instanceof Error ? cause.message : 'booking_failed');
     } finally {
       submitting.current = false;
@@ -153,12 +162,20 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
       const response = await fetch('/api/bookings', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          items: cart.map((item) => ({ ...item, currency })),
-          payment_option: priced ? option : 'on_arrival', discount_code: priced ? discount?.code : undefined,
+          items: orderItems,
+          payment_option: priced ? option : 'on_arrival', discount_code: priced ? applied?.code : undefined,
         }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
+      if (!response.ok) {
+        setMinimum(result.minimum ?? 0);
+        if (typeof result.error === 'string' && result.error.startsWith('discount_')) {
+          setDiscount(null);
+          setStep(3);
+          try { sessionStorage.setItem(storageKey, JSON.stringify({ items: cart, step: 3 })); } catch {}
+        }
+        throw new Error(result.error);
+      }
       save([], 1);
       return { orderId: result.order_id, currency: result.currency, amount_due_now: result.amount_due_now } as PendingCardBooking;
     } catch (cause) {
@@ -225,14 +242,15 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
             <article key={item.key} className={`flex flex-col gap-2 ${panel}`} style={spacing}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <h2 className="font-bold">{item.label[locale]}</h2>
-                <strong className="text-gold-light">{item.type === 'hotel' ? t('hotelFollowUp') : fmt((lines[index].subtotal - lineDiscounts[index]) / 100)}</strong>
+                <strong className="text-gold-light">{item.type === 'hotel' ? t('hotelFollowUp') : fmt(((applied?.lines[index]?.subtotal ?? lines[index].subtotal) - lineDiscounts[index]) / 100)}</strong>
               </div>
               <p dir="ltr" className="text-start text-sm text-muted">{item.start}{(item.type === 'airport' || (item.type === 'car' && item.trip_type && item.trip_type !== 'daily') ? '' : ` → ${item.end}`) + (item.time ? ` · ${item.time}` : '')}</p>
+              {item.type === 'car' && <p className="text-sm text-gold-light">{b('withDriver')}</p>}
               <BookingItemDetails item={item} />
               {item.type === 'airport' && <button type="button" className="self-start text-gold-light underline" onClick={() => go(1)}>{t('addTransfer')}</button>}
               {item.extras.map((extra) => <p className="text-sm text-muted" key={extra.id}>{locale === 'ar' ? extra.name_ar : extra.name_en}</p>)}
               {item.zone_days !== null && <p className="text-sm text-gold-light">{item.zoneLabel?.[locale] ?? t('outsideCairo')} · {t('zoneFeeBreakdown', { fee: fmt(zoneRate(item)), days: item.zone_days, total: fmt(lines[index].zoneFee / 100) })}</p>}
-              {lineDiscounts[index] > 0 && <p className="text-sm text-gold-light">{b('discountLine')} · −{fmt(lineDiscounts[index] / 100)}</p>}
+              {applied?.lines[index]?.eligible && <p className="text-sm text-gold-light">{b('discountLine')} · −{fmt(lineDiscounts[index] / 100)}</p>}
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={outline} style={spacing} disabled={busy} onClick={() => { setEditKey(item.key); go(2); }}>{t('edit')}</button>
                 <button type="button" className={outline} style={spacing} disabled={busy} onClick={() => {
@@ -248,15 +266,22 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
             <label className="grid gap-2">
               {b('discountTitle')}
               <input value={code} dir="ltr" maxLength={100} disabled={busy} className="rounded-xl border border-line bg-navy" style={spacing}
-                onChange={(event) => { setCode(event.target.value); setDiscount(null); }} />
+                onChange={(event) => {
+                  setCode(event.target.value);
+                  if (discount) {
+                    setDiscount(null);
+                    try { sessionStorage.setItem(storageKey, JSON.stringify({ items: cart, step: 3 })); } catch {}
+                  }
+                }} />
             </label>
             <p className="text-sm text-muted">{t('discountOrder')}</p>
-            {discount && <p role="status" className="text-sm text-gold-light">{discount.code} · {b('applied')}</p>}
+            {quoteNeedsRefresh && <p role="status" className="text-sm text-gold-light">{t('discountRefresh')}</p>}
+            {applied && <p role="status" className="text-sm text-gold-light">{applied.code} · {b('applied')}</p>}
             <button className={outline} style={spacing} disabled={busy || !code.trim()}>{b('apply')}</button>
           </form>}
           {priced && <dl className={`grid gap-2 ${panel}`} style={spacing}>
             <div className="flex justify-between gap-2"><dt>{t('orderSubtotal')}</dt><dd>{fmt(subtotal / 100)}</dd></div>
-            {discount && <div className="flex justify-between gap-2 text-gold-light"><dt>{t('orderDiscount')}</dt><dd>−{fmt(orderDiscount / 100)}</dd></div>}
+            {applied && <div className="flex justify-between gap-2 text-gold-light"><dt>{t('orderDiscount')}</dt><dd>−{fmt(orderDiscount / 100)}</dd></div>}
           </dl>}
           <button type="button" className={outline} style={spacing} onClick={() => go(1)}>{t('addService')}</button>
         </>
@@ -264,7 +289,8 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
 
       {step === 4 && <section className={`flex flex-col gap-3 ${panel}`} style={spacing}>
         <h1 className="text-xl font-bold text-gold">{card ? p('cardTitle') : t('payment')}</h1>
-        {!card && <PaymentOptions total={total} value={option} onChange={setOption} format={fmt} disabled={busy} onlineAvailable={mock} />}
+        {!card && quoteNeedsRefresh && <p role="status" className="text-sm text-gold-light">{t('discountRefresh')}</p>}
+        {!card && <PaymentOptions total={total} value={option} onChange={setOption} format={fmt} disabled={busy || quoteNeedsRefresh} onlineAvailable={mock} />}
         {showCard && <MockCardForm orderId={card?.orderId} currency={card?.currency ?? currency}
           amount_due_now={card?.amount_due_now ?? amountDueNow(total, option)} formId={card ? undefined : 'booking-card'}
           prepareOrder={prepareCard} onBusyChange={setBusy} />}
@@ -275,12 +301,12 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
       {(step === 4 || (step === 3 && !priced)) && !loggedIn && <Link className={outline} style={spacing} href="/login?next=%2Fbooking">{b('loginBtn')}</Link>}
       {error && <p role="alert" className="text-gold-light">{errorText(error)}</p>}
       {!card && (
-        <footer className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/40 bg-navy" style={{ padding: '0.7rem 1rem max(0.7rem, env(safe-area-inset-bottom))' }}>
-          <strong className="text-gold-light">{b('total')} · {fmt(step === 2 ? (subtotal - (editing ? lines[cart.indexOf(editing)].subtotal : 0) + toCents(detailTotal)) / 100 : total)}</strong>
+        <footer data-booking-actions className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/40 bg-navy" style={{ padding: '0.7rem 1rem max(0.7rem, env(safe-area-inset-bottom))' }}>
+          <strong className="text-gold-light">{b('total')} · {fmt(step === 2 ? (lines.reduce((sum, line) => sum + line.subtotal, 0) - (editing ? lines[cart.indexOf(editing)].subtotal : 0) + toCents(detailTotal)) / 100 : total)}</strong>
           {step === 2 ? <button type="submit" form="booking-details" disabled={!detailReady} className={action} style={spacing}>{t('next')}</button> :
             showCard ? <button type="submit" form="booking-card" className={action} style={spacing} disabled={busy}>
               {busy ? p('processing') : p('payAmount', { amount: fmt(amountDueNow(total, option)) })}
-            </button> : <button type="button" className={action} style={spacing} disabled={busy || !cart.length || ((step === 4 || (step === 3 && !priced)) && !loggedIn)}
+            </button> : <button type="button" className={action} style={spacing} disabled={busy || !cart.length || (step >= 3 && quoteNeedsRefresh) || ((step === 4 || (step === 3 && !priced)) && !loggedIn)}
               onClick={() => step === 4 || (step === 3 && !priced) ? void submit() : go(step === 1 ? 3 : 4)}>
               {busy ? b('processing') : step === 1 ? t('review') : nextLabel}
             </button>}

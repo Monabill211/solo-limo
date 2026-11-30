@@ -1,6 +1,7 @@
 'use client';
 
 import AirportServices from './AirportServices';
+import { whatsAppUrl } from '@/app/lib/site';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/app/lib/supabase/client';
@@ -120,6 +121,7 @@ export default function AdminBookingsPage() {
       .select(
         '*, cars(name_ar), apartments(name_ar), airport_services(name_ar), discount_codes(code), booking_extras(quantity, unit_price, extras(name_ar)), booking_finance(*), payments(id, status, amount, currency, provider, created_at)'
       )
+      .eq('source', 'website')
       .order('created_at', { ascending: false });
 
     if (err) {
@@ -191,7 +193,7 @@ export default function AdminBookingsPage() {
     setBusyId(b.id);
     setActionError('');
 
-    const { error: err } = await createClient().from('bookings').update({ status: next }).eq('id', b.id).select('id').single();
+    const { error: err } = await createClient().from('bookings').update({ status: next }).eq('source', 'website').eq('id', b.id).select('id').single();
 
     if (err) {
       const msg =
@@ -216,7 +218,7 @@ export default function AdminBookingsPage() {
     setBusyId(b.id);
     setActionError('');
 
-    const { error: err } = await createClient().from('bookings').delete().eq('id', b.id).select('id').single();
+    const { error: err } = await createClient().from('bookings').delete().eq('source', 'website').eq('id', b.id).select('id').single();
 
     if (err) {
       setActionError(err.message);
@@ -626,9 +628,10 @@ export default function AdminBookingsPage() {
                   </div>
                   {waNumber(selected.customer_phone) && (
                     <a
-                      href={`https://wa.me/${waNumber(selected.customer_phone)}`}
+                      href={whatsAppUrl(undefined, waNumber(selected.customer_phone) ?? undefined)}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
+                      aria-label="واتساب"
                       style={{ padding: '0.5rem 1.2rem' }}
                       className="rounded-xl bg-[#25d366] text-sm font-bold text-white transition hover:brightness-110"
                     >

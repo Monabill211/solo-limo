@@ -6,7 +6,7 @@ type Database = ReturnType<typeof serviceClient>;
 const bookingColumns = 'id,user_id,total,amount_paid,currency,payment_option,status';
 
 export async function settleBooking(db: Database, bookingId: string, provider: 'mock' | 'cash', userId?: string, mockAmount?: number) {
-  const { data: booking, error } = await db.from('bookings').select(bookingColumns).eq('id', bookingId).maybeSingle();
+  const { data: booking, error } = await db.from('bookings').select(bookingColumns).eq('id', bookingId).eq('source', 'website').maybeSingle();
   if (error) return { status: 500, error: 'payment_failed' };
   if (!booking || (provider === 'mock' && booking.user_id !== userId)) {
     return { status: 404, error: 'not_found' };
@@ -64,13 +64,13 @@ export async function settleBooking(db: Database, bookingId: string, provider: '
 
   const amountPaid = provider === 'mock' ? amount : total;
   const updated = await db.from('bookings').update({ status: next, amount_paid: amountPaid })
-    .eq('id', bookingId).eq('status', booking.status).eq('amount_paid', paid)
+    .eq('id', bookingId).eq('source', 'website').eq('status', booking.status).eq('amount_paid', paid)
     .eq('payment_option', option).select('id').maybeSingle();
   if (updated.data) return { status: 200 };
 
   // Check the winner before compensating a rejected transition. For a transient
   // database error keep the idempotent payment so a retry can finish the update.
-  const current = await db.from('bookings').select('status,amount_paid').eq('id', bookingId).maybeSingle();
+  const current = await db.from('bookings').select('status,amount_paid').eq('id', bookingId).eq('source', 'website').maybeSingle();
   if (current.error) return { status: 500, error: 'payment_failed' };
   if (current.data?.status === next && Number(current.data.amount_paid) === amountPaid) return { status: 200 };
   if (updated.error && updated.error.code !== '23P01') return { status: 500, error: 'payment_failed' };

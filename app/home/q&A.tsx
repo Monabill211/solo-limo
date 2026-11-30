@@ -3,9 +3,9 @@
 // الاستخدام: <FaqSection />
 
 import { useState } from 'react';
+import { WhatsAppLink } from '@/app/components/layout/SocialLinks';
 import { useTranslations } from 'next-intl';
 
-const WHATSAPP_URL = 'https://wa.me/201044443195';
 const ITEMS = [1, 3, 4, 5, 6, 7, 8];
 
 export default function FaqSection() {
@@ -100,15 +100,12 @@ export default function FaqSection() {
           style={{ marginBlockStart: '2.5rem', padding: '1.75rem 1.25rem' }}
         >
           <p className="text-lg font-bold text-white">{t('stillAsking')}</p>
-          <a
-            href={WHATSAPP_URL}
-            target="_blank"
-            rel="noreferrer"
+          <WhatsAppLink
             style={{ padding: '0.6rem 1.8rem' }}
             className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40"
           >
             {t('whatsapp')}
-          </a>
+          </WhatsAppLink>
         </div>
       </div>
     </section>

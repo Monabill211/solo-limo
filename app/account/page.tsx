@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { whatsAppUrl } from '@/app/lib/site';
+import { WhatsAppLink } from '@/app/components/layout/SocialLinks';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -10,8 +12,8 @@ import { localizeAirport } from '@/app/lib/airports';
 import { bookingRoute } from '@/app/lib/booking-summary';
 import { groupBookings } from '@/app/lib/booking-groups';
 import { orderSuccessPath, bookingSuccessPath, confirmationWhatsApp, type BookingStatus, type PaymentOption } from '@/app/lib/booking-payment';
+import { readWebsiteDiscountUsage } from '@/app/lib/website-discount-usage';
 
-const WHATSAPP_URL = 'https://wa.me/201044443195';
 
 type Kind = BookingType;
 type Status = BookingStatus;
@@ -185,19 +187,20 @@ export default function AccountPage() {
     setUserId(user.id);
     setEmail(user.email ?? '');
 
-    const [p, b, c] = await Promise.all([
+    const [p, b, c, usage] = await Promise.all([
       supabase.from('profiles').select('full_name, phone, customer_code, created_at').eq('id', user.id).maybeSingle(),
       supabase
         .from('bookings')
         .select('id, order_id, booking_type, trip_type, airport_name, pickup_address, pickup_location_url, dropoff_address, start_date, end_date, days, currency, total, total_egp, amount_paid, balance_due, payment_option, status, created_at, flight_number, service_time, passengers, item_name_ar, item_name_en, booking_extras(id, name_ar, name_en, quantity)')
-        .eq('user_id', user.id)
+        .eq('source', 'website').eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .returns<BookingRow[]>(),
-      supabase.from('discount_codes').select('id, code, type, value, expires_at, max_uses, used_count, active')
-        .eq('customer_id', user.id).order('created_at', { ascending: false }).returns<Code[]>(),
+      supabase.from('discount_codes').select('id, code, type, value, expires_at, max_uses, active')
+        .eq('customer_id', user.id).order('created_at', { ascending: false }).returns<Omit<Code, 'used_count'>[]>(),
+      readWebsiteDiscountUsage(supabase, user.id),
     ]);
 
-    if (p.error || b.error || c.error) {
+    if (p.error || b.error || c.error || usage.error) {
       setFailed(true);
       setLoading(false);
       return;
@@ -237,7 +240,7 @@ export default function AccountPage() {
       }))
     );
 
-    setCodes((c.data ?? []).map((x) => ({ ...x, value: Number(x.value) })));
+    setCodes((c.data ?? []).map((x) => ({ ...x, value: Number(x.value), used_count: usage.counts?.get(x.id) ?? 0 })));
     setLoading(false);
   }, [router]);
 
@@ -327,7 +330,7 @@ export default function AccountPage() {
     return 'active';
   };
 
-  const waCode = `${WHATSAPP_URL}?text=${encodeURIComponent(`${t('codeWa')} ${profile?.customer_code ?? ''}`)}`;
+  const waCode = whatsAppUrl(`${t('codeWa')} ${profile?.customer_code ?? ''}`);
 
   /* ---------- حالات التحميل والخطأ ---------- */
   if (loading) {
@@ -436,15 +439,13 @@ export default function AccountPage() {
           </p>
         </div>
 
-        <a
+        <WhatsAppLink
           href={waCode}
-          target="_blank"
-          rel="noreferrer"
           style={{ padding: '0.85rem 1.8rem' }}
           className="rounded-xl bg-[#25d366] text-center font-bold text-white transition hover:-translate-y-0.5 hover:brightness-110"
         >
           {t('codeButton')}
-        </a>
+        </WhatsAppLink>
       </section>
 
       {/* ---------- التابات ---------- */}
@@ -611,15 +612,13 @@ export default function AccountPage() {
                             </Link>
                           )}
                           {!b.order_id && b.status === 'reserved' && (
-                            <a
+                            <WhatsAppLink
                               href={confirmationWhatsApp(payment('whatsappMessage', { id: b.id }))}
-                              target="_blank"
-                              rel="noreferrer"
                               style={{ padding: '0.6rem 1.5rem' }}
                               className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:shadow-lg hover:shadow-gold/40"
                             >
                               {payment('whatsapp')}
-                            </a>
+                            </WhatsAppLink>
                           )}
                         </div>
 

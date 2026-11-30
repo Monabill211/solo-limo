@@ -291,6 +291,7 @@ export default function AdminCarsPage() {
                           <Thumb car={c} />
                           <div className="min-w-0">
                             <p className="truncate font-bold text-white">{c.name_ar}</p>
+                            <p className="text-xs text-muted">عدد السيارات {c.quantity ?? 1}</p>
                             <p dir="ltr" className="truncate text-start text-sm text-muted">
                               {c.name_en}
                             </p>
@@ -349,6 +350,7 @@ export default function AdminCarsPage() {
                     <Thumb car={c} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-bold text-white">{c.name_ar}</p>
+                      <p className="text-xs text-muted">عدد السيارات {c.quantity ?? 1}</p>
                       <p dir="ltr" className="truncate text-start text-sm text-muted">
                         {c.name_en}
                       </p>

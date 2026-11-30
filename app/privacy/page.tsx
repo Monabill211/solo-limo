@@ -1,9 +1,9 @@
 // قالب عام لسياسة الخصوصية، يفضّل مراجعته مع مختص قانوني قبل الإطلاق
 
 import Link from 'next/link';
+import { WhatsAppLink } from '@/app/components/layout/SocialLinks';
 import { useTranslations } from 'next-intl';
 
-const WHATSAPP_URL = 'https://wa.me/201044443195';
 
 // n = رقم القسم، bullets = عدد النقاط جواه
 const SECTIONS = [
@@ -125,15 +125,12 @@ export default function PrivacyPage() {
 
                 {s.n === 10 && (
                   <div className="flex flex-wrap gap-3" style={{ marginBlockStart: '1.5rem' }}>
-                    <a
-                      href={WHATSAPP_URL}
-                      target="_blank"
-                      rel="noreferrer"
+                    <WhatsAppLink
                       style={{ padding: '0.7rem 1.8rem' }}
                       className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40"
                     >
                       {t('contactWhatsapp')}
-                    </a>
+                    </WhatsAppLink>
                     <Link
                       href="/contact"
                       style={{ padding: '0.7rem 1.8rem' }}

@@ -1,7 +1,7 @@
 import Link from 'next/link';
+import { WhatsAppLink } from '@/app/components/layout/SocialLinks';
 import { useTranslations } from 'next-intl';
 
-const WHATSAPP_URL = 'https://wa.me/201044443195';
 
 const SERVICES = [
   {
@@ -280,15 +280,12 @@ export default function AboutPage() {
               >
                 {t('ctaBook')}
               </Link>
-              <a
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noreferrer"
+              <WhatsAppLink
                 style={{ padding: '0.85rem 2.2rem' }}
                 className="rounded-xl border border-white/25 bg-white/10 text-lg font-bold text-white transition hover:-translate-y-0.5 hover:border-[#25d366] hover:bg-[#25d366]"
               >
                 {t('ctaWhatsapp')}
-              </a>
+              </WhatsAppLink>
             </div>
           </div>
         </div>

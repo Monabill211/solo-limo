@@ -2,6 +2,7 @@
 // صورة الخلفية: حطها في  public/hero.jpg  (الأفضل عرضها 1920px وفوق)
 
 import Link from 'next/link';
+import { WhatsAppLink } from '@/app/components/layout/SocialLinks';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { Cinzel } from 'next/font/google';
@@ -12,7 +13,6 @@ const brand = Cinzel({
   weight: ['600', '700'],
   variable: '--font-brand',
 });
-const WHATSAPP_URL = 'https://wa.me/201044443195';
 
 const SERVICES = [
   {
@@ -96,15 +96,12 @@ export default function HeroPage() {
               {t('book')}
             </Link>
 
-            <a
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noreferrer"
+            <WhatsAppLink
               style={{ padding: '0.85rem 2.2rem' }}
               className="rounded-xl border border-white/25 bg-white/10 text-lg font-bold text-white backdrop-blur transition hover:-translate-y-0.5 hover:border-[#25d366] hover:bg-[#25d366]"
             >
               {t('whatsapp')}
-            </a>
+            </WhatsAppLink>
           </div>
         </div>
 

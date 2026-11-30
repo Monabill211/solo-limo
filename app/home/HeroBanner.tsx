@@ -1,86 +1,16 @@
 // الاستخدام: <HeroAboutSection />
 // حط صورة الخلفية في: public/hero.jpg  (لو مش موجودة بيظهر تدرّج كحلي)
 
-import React from 'react';
+import { SocialIconLinks, WhatsAppLink } from '@/app/components/layout/SocialLinks';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
-const WHATSAPP_URL = 'https://wa.me/201044443195';
-
-const icon = (path: React.ReactNode) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className="h-5 w-5"
-  >
-    {path}
-  </svg>
-);
-
-// غيّر الروابط دي لصفحاتك، والرابط الفاضي ('') بيشيل الأيقونة
-const SOCIAL = [
-  {
-    key: 'Facebook',
-    href: 'https://facebook.com/',
-    svg: icon(<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />),
-  },
-  {
-    key: 'Instagram',
-    href: 'https://instagram.com/',
-    svg: icon(
-      <>
-        <rect x="2" y="2" width="20" height="20" rx="5" />
-        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-        <path d="M17.5 6.5h.01" />
-      </>
-    ),
-  },
-  {
-    key: 'TikTok',
-    href: 'https://tiktok.com/',
-    svg: icon(
-      <>
-        <path d="M9 18V5l12-2v13" />
-        <circle cx="6" cy="18" r="3" />
-        <circle cx="18" cy="16" r="3" />
-      </>
-    ),
-  },
-  {
-    key: 'Telegram',
-    href: 'https://t.me/',
-    svg: icon(
-      <>
-        <path d="m22 2-7 20-4-9-9-4Z" />
-        <path d="M22 2 11 13" />
-      </>
-    ),
-  },
-].filter((s) => s.href);
-
 const socialClass =
-  'flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur transition hover:-translate-y-1 hover:border-gold hover:bg-gold hover:text-navy';
+  'flex h-11 w-11 items-center justify-center rounded-full border border-line bg-navy-light/80 text-gold-light backdrop-blur transition hover:-translate-y-1 hover:border-gold hover:bg-gold hover:text-navy';
 
 export default function HeroAboutSection() {
   const tHero = useTranslations('Hero');
   const tAbout = useTranslations('About');
-
-  const socials = SOCIAL.map((s) => (
-    <a
-      key={s.key}
-      href={s.href}
-      target="_blank"
-      rel="noreferrer"
-      aria-label={s.key}
-      className={socialClass}
-    >
-      {s.svg}
-    </a>
-  ));
 
   return (
     <section
@@ -127,7 +57,7 @@ export default function HeroAboutSection() {
       <div className="relative flex items-end">
         {/* شريط السوشيال على الجنب (الشاشات الكبيرة) */}
         <div className="absolute end-5 top-1/2 hidden -translate-y-1/2 flex-col gap-3 md:flex">
-          {socials}
+          <SocialIconLinks className={socialClass} />
         </div>
 
         <div
@@ -170,15 +100,12 @@ export default function HeroAboutSection() {
               {tHero('book')}
             </Link>
 
-            <a
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noreferrer"
+            <WhatsAppLink
               style={{ padding: '0.8rem 2rem' }}
               className="rounded-xl border border-white/25 bg-white/10 font-bold text-white backdrop-blur transition hover:-translate-y-0.5 hover:border-[#25d366] hover:bg-[#25d366]"
             >
               {tHero('whatsapp')}
-            </a>
+            </WhatsAppLink>
           </div>
 
           <div className="flex flex-wrap gap-2.5" style={{ marginBlockStart: '2rem' }}>
@@ -195,7 +122,7 @@ export default function HeroAboutSection() {
 
           {/* السوشيال على الموبايل */}
           <div className="flex gap-3 md:hidden" style={{ marginBlockStart: '1.75rem' }}>
-            {socials}
+            <SocialIconLinks className={socialClass} />
           </div>
         </div>
       </div>

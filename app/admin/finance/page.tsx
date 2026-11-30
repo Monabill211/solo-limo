@@ -12,7 +12,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const start = (page - 1) * PAGE_SIZE;
   const { data, error, count } = await serviceClient().from('bookings')
     .select('id, created_at, customer_name, currency, exchange_rate, total, owner_share_egp, commission_egp, booking_finance(total_cost_egp)', { count: 'exact' })
-    .eq('status', 'paid')
+    .eq('source', 'website').eq('status', 'paid')
     .order('created_at', { ascending: false })
     .order('id')
     .range(start, start + PAGE_SIZE - 1);

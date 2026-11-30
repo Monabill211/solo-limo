@@ -2,7 +2,16 @@
   "Brand": {
     "name": "سولو ليمو"
   },
+  "Social": {
+    "follow": "تابعنا",
+    "whatsapp": "واتساب",
+    "instagram": "انستجرام",
+    "tiktok": "تيك توك",
+    "facebook": "فيسبوك",
+    "snapchat": "سناب شات"
+  },
   "Header": {
+    "cairoStatus": "الوقت والتاريخ والطقس في القاهرة",
     "about": "من نحن",
     "contact": "تواصل معنا",
     "faq": "الأسئلة الشائعة",
@@ -67,7 +76,7 @@
   "airportTitle": "استقبال المطار",
   "airportText": "سائقنا في انتظارك بصالة الوصول",
   "carsTitle": "تأجير السيارات",
-  "carsText": "أسطول فاخر مع سائق",
+  "carsText": "سيارات فاخرة وعائلية بسائق.",
   "apartmentsTitle": "الشقق الفندقية",
   "apartmentsText": "إقامة مريحة بخدمة فندقية"
 } ,
@@ -241,7 +250,7 @@
   "airportTitle": "استقبال وإجراءات المطار",
   "airportText": "سائقنا في انتظارك بصالة الوصول، ودليل مبسّط يشرح لك خطوات الوصول والمغادرة.",
   "carsTitle": "تأجير السيارات",
-  "carsText": "أسطول من السيارات الفاخرة والعائلية، وتختار المدة اللي تناسبك.",
+  "carsText": "سيارات فاخرة وعائلية بسائق.",
   "apartmentsTitle": "الشقق الفندقية",
   "apartmentsText": "شقق مجهزة بالكامل وبخدمة فندقية، تناسب الإقامة القصيرة والطويلة.",
 
@@ -289,7 +298,7 @@
   "airportButton": "دليل المطار",
 
   "carsTitle": "تأجير السيارات",
-  "carsText": "أسطول من السيارات الفاخرة والعائلية، للمدة اللي تناسبك.",
+  "carsText": "سيارات فاخرة وعائلية بسائق.",
   "carsF1": "سيارات فاخرة وعائلية",
   "carsF3": "حجز ودفع أونلاين",
   "carsButton": "تصفّح السيارات",
@@ -557,6 +566,8 @@
   "ctaWhatsapp": "كلّمنا على واتساب"
 },
 "CarsPage": {
+  "withDriver": "بسائق",
+  "driverIntro": "كل سياراتنا بسائق.",
   "badge": "تأجير السيارات",
   "title": "اختار سيارتك <g>وابدأ رحلتك</g>",
   "intro": "أسطول من السيارات الفاخرة والعائلية، وأسعار واضحة بالجنيه أو بالدولار.",
@@ -596,6 +607,8 @@
   "ctaWhatsapp": "كلّمنا على واتساب"
 },
 "Booking": {
+  "withDriver": "بسائق",
+  "err_car_unavailable": "لا توجد سيارة متاحة من هذا الموديل في هذه التواريخ",
   "bookingLoadFailed": "تعذّر تحميل بيانات الحجز. حاول مرة تانية.",
   "bookingRetry": "حاول مرة تانية",
   "badgeCar": "حجز سيارة",
@@ -629,7 +642,7 @@
   "notesPlaceholder": "مثلاً: رقم الرحلة، أو أي طلب خاص...",
   "discountTitle": "كود الخصم",
   "discountHint": "عندك كود؟ اكتبه هنا.",
-  "codePlaceholder": "SOLO-XXXXX",
+  "codePlaceholder": "SL4821",
   "apply": "تطبيق",
   "applied": "تم تطبيق الخصم",
   "remove": "إزالة",
@@ -720,6 +733,7 @@
   "err_bad_passengers": "عدد الأفراد لازم يكون من 1 لـ 20."
 },
 "Details": {
+  "withDriver": "بسائق",
   "backCars": "رجوع للسيارات",
   "backApartments": "رجوع للشقق",
   "notFoundTitle": "مش لاقيين اللي بتدوّر عليه",
@@ -890,6 +904,11 @@
     "adminFlight": "رقم الرحلة"
   },
   "Order": {
+    "discountRefresh": "أعد تطبيق كود الخصم بعد تغيير الحجز أو العملة.",
+    "err_discount_wrong_service": "هذا الكود لا يخص هذه الخدمة",
+    "err_discount_min_days": "الكود يعمل لحجز {n} أيام أو أكثر",
+    "err_discount_min_amount": "الكود يعمل لو المبلغ {x} ج.م أو أكثر",
+    "err_discount_not_started": "الكود غير متاح بعد",
     "tripType": "نوع المشوار",
     "changeCar": "تغيير السيارة",
     "changeTrip": "تغيير نوع المشوار",
@@ -941,7 +960,7 @@
     "orderCode": "الطلب {code}",
     "combined": "طلب مجمع ({count})",
     "orderWhatsapp": "مرحبًا، أود متابعة الطلب {code}.",
-    "discountOrder": "يُطبّق الكود على جميع الخدمات المدفوعة في الطلب.",
+    "discountOrder": "الخصم بيظهر جنب الخدمات اللي ينطبق عليها.",
     "dailyZoneFee": "{fee} لكل يوم",
     "zoneFeeBreakdown": "{fee} لكل يوم × {days, number} = {total}",
     "orderSubtotal": "المجموع الفرعي للطلب",

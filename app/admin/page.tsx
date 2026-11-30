@@ -16,11 +16,11 @@ export default async function AdminPage() {
   await requireAdmin();
   const supabase = serviceClient();
   const [all, pending, paid, recent] = await Promise.all([
-    supabase.from('bookings').select('id', { count: 'exact', head: true }),
-    supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-    supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('status', 'paid'),
+    supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('source', 'website'),
+    supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('source', 'website').eq('status', 'pending'),
+    supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('source', 'website').eq('status', 'paid'),
     supabase.from('bookings').select('id, customer_name, booking_type, start_date, status, total, currency')
-      .order('created_at', { ascending: false }).limit(5),
+      .eq('source', 'website').order('created_at', { ascending: false }).limit(5),
   ]);
   const stats = [
     { title: t('statBookings'), count: all.count },

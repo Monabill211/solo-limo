@@ -41,7 +41,14 @@ export async function POST(req: Request) {
   if (!transactionId || !Number.isSafeInteger(amount) || amount < 0 || typeof obj.currency !== 'string') {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
-  const { error } = await serviceClient().rpc('apply_paymob_result', {
+  const db = serviceClient();
+  const { data: payment, error: lookupError } = await db.from('payments')
+    .select('id,bookings!inner(id)').eq('provider', 'paymob').eq('provider_order_id', orderId)
+    .eq('bookings.source', 'website').maybeSingle();
+  if (lookupError) return NextResponse.json({ ok: false }, { status: 500 });
+  if (!payment) return NextResponse.json({ ok: true });
+
+  const { error } = await db.rpc('apply_paymob_result', {
     p_order_id: orderId,
     p_transaction_id: transactionId,
     p_currency: obj.currency,

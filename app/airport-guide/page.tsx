@@ -1,13 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { whatsAppUrl } from '@/app/lib/site';
+import { WhatsAppLink } from '@/app/components/layout/SocialLinks';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { createClient } from '@/app/lib/supabase/client';
 import { useCurrency } from '@/app/providers/CurrencyProvider';
 
-const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? '201044443195';
-const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}`;
 
 type Service = {
   id: string;
@@ -251,15 +251,13 @@ export default function AirportServicesPage() {
             <p className="relative max-w-xl leading-9 text-white/75" style={{ marginInline: 'auto', marginBlockEnd: '1.75rem' }}>
               {t('ctaText')}
             </p>
-            <a
-              href={`${WHATSAPP_URL}?text=${encodeURIComponent(t('ctaWaMessage'))}`}
-              target="_blank"
-              rel="noreferrer"
+            <WhatsAppLink
+              href={whatsAppUrl(t('ctaWaMessage'))}
               style={{ padding: '0.85rem 2.2rem' }}
               className="relative inline-block rounded-xl bg-linear-to-br from-gold to-gold-light text-lg font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40"
             >
               {t('ctaWhatsapp')}
-            </a>
+            </WhatsAppLink>
           </div>
 
           <p className="text-center text-sm leading-7 text-muted" style={{ marginBlockStart: '1.5rem' }}>

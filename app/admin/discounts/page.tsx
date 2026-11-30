@@ -1,6 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { catalogTables, bookingItemColumns } from '@/app/lib/booking-details';
+import { TZ, addDays } from '@/app/lib/dates';
+import { readWebsiteDiscountUsage } from '@/app/lib/website-discount-usage';
 import { createClient } from '../../lib/supabase/client';
 
 type Customer = {
@@ -10,7 +13,26 @@ type Customer = {
   customer_code: string;
 };
 
+type Scope = 'all' | keyof typeof catalogTables;
+type CatalogChoices = Record<keyof typeof catalogTables, { id: string; name_ar: string }[]>;
+
+const scopeLabels: Record<Scope, string> = {
+  all: 'كل الخدمات', car: 'السيارات', apartment: 'الشقق', airport: 'خدمات المطار',
+};
+const emptyChoices: CatalogChoices = { car: [], apartment: [], airport: [] };
+const inputDateFormat = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+});
+const dateInput = (iso: string) => inputDateFormat.format(new Date(iso));
+
 type Discount = {
+  applies_to: Scope;
+  car_id: string | null;
+  apartment_id: string | null;
+  airport_service_id: string | null;
+  starts_at: string | null;
+  min_days: number | null;
+  min_amount_egp: number | null;
   id: string;
   code: string;
   type: 'percent' | 'fixed';
@@ -24,23 +46,25 @@ type Discount = {
   customer: Customer | null;
 };
 
-type Status = 'active' | 'disabled' | 'expired' | 'exhausted';
+type Status = 'active' | 'disabled' | 'expired' | 'exhausted' | 'scheduled';
 type Filter = 'all' | Status;
 
 const LOC = 'ar-EG';
 const money = (n: number) =>
   new Intl.NumberFormat(LOC, { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 }).format(n);
 const dateAr = (iso: string) =>
-  new Intl.DateTimeFormat(LOC, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
+  new Intl.DateTimeFormat(LOC, { day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ }).format(new Date(iso));
 
 const STATUS_LABEL: Record<Status, string> = {
   active: 'شغّال',
+  scheduled: 'لسه مابدأش',
   disabled: 'متوقف',
   expired: 'منتهي',
   exhausted: 'اتستهلك',
 };
 
 const STATUS_STYLE: Record<Status, string> = {
+  scheduled: 'border-gold/40 text-gold-light',
   active: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
   disabled: 'border-line bg-white/5 text-muted',
   expired: 'border-red-500/40 bg-red-500/10 text-red-300',
@@ -51,6 +75,7 @@ function statusOf(d: Discount): Status {
   if (!d.active) return 'disabled';
   if (d.expires_at && new Date(d.expires_at) < new Date()) return 'expired';
   if (d.max_uses !== null && d.used_count >= d.max_uses) return 'exhausted';
+  if (d.starts_at && new Date(d.starts_at) > new Date()) return 'scheduled';
   return 'active';
 }
 
@@ -61,7 +86,38 @@ function randomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let s = '';
   for (let i = 0; i < 5; i++) s += chars[Math.floor(Math.random() * chars.length)];
-  return `SOLO-${s}`;
+  return `SL-${s}`;
+}
+
+const fieldSpacing = { padding: '0.75rem 1rem' };
+
+function cairoDateBoundary(date: string, end: boolean) {
+  const day = end ? addDays(date, 1) : date;
+  const utc = Date.parse(`${day}T00:00:00Z`);
+  const dayMs = 86_400_000;
+  let first = utc - dayMs;
+  let last = utc + dayMs;
+  // Find the first Cairo instant on the day, including days that start during a DST change.
+  while (first < last) {
+    const middle = Math.floor((first + last) / 2);
+    if (dateInput(new Date(middle).toISOString()) < day) first = middle + 1;
+    else last = middle;
+  }
+  return new Date(first - (end ? 1 : 0)).toISOString();
+}
+
+function conditions(discount: Discount, choices: CatalogChoices) {
+  const scope = discount.applies_to ?? 'all';
+  const item = scope === 'all' ? undefined : choices[scope].find(({ id }) => id === discount[bookingItemColumns[scope]]);
+  const date = (iso: string) => new Intl.DateTimeFormat(LOC, { day: 'numeric', month: 'numeric', timeZone: TZ }).format(new Date(iso));
+  const start = discount.starts_at ? `من ${date(discount.starts_at)}` : '';
+  const end = discount.expires_at ? `لـ ${date(discount.expires_at)}` : '';
+  return [
+    [scopeLabels[scope], item?.name_ar].filter(Boolean).join(' - '),
+    discount.min_days == null ? '' : `لو الحجز ${discount.min_days} أيام أو أكتر`,
+    discount.min_amount_egp == null ? '' : `لو المبلغ ${discount.min_amount_egp} ج.م أو أكتر`,
+    [start, end].filter(Boolean).join(' '),
+  ].filter(Boolean).join(' | ');
 }
 
 const inputClass =
@@ -107,10 +163,12 @@ function Switch({ on, onClick, label }: { on: boolean; onClick: () => void; labe
 /* ================= النموذج ================= */
 function DiscountForm({
   initial,
+  choices,
   onClose,
   onSaved,
 }: {
   initial: Discount | null;
+  choices: CatalogChoices;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -120,7 +178,12 @@ function DiscountForm({
     code: initial?.code ?? '',
     type: (initial?.type ?? 'percent') as 'percent' | 'fixed',
     value: initial?.value?.toString() ?? '',
-    expires: initial?.expires_at ? new Date(initial.expires_at).toLocaleDateString('sv-SE') : '',
+    scope: initial?.applies_to ?? 'all',
+    item: initial && initial.applies_to && initial.applies_to !== 'all' ? initial[bookingItemColumns[initial.applies_to]] ?? '' : '',
+    starts: initial?.starts_at ? dateInput(initial.starts_at) : '',
+    expires: initial?.expires_at ? dateInput(initial.expires_at) : '',
+    minDays: initial?.min_days?.toString() ?? '',
+    minAmount: initial?.min_amount_egp?.toString() ?? '',
     max_uses: initial?.max_uses?.toString() ?? '',
     active: initial?.active ?? true,
   });
@@ -150,7 +213,8 @@ function DiscountForm({
     setSearching(true);
     setSearched(false);
 
-    const { data } = await createClient()
+    setError('');
+    const { data, error: searchError } = await createClient()
       .from('profiles')
       .select('id, full_name, phone, customer_code')
       .or(`customer_code.eq.${term.toUpperCase()},phone.ilike.%${term}%,full_name.ilike.%${term}%`)
@@ -158,7 +222,8 @@ function DiscountForm({
 
     setResults((data ?? []) as Customer[]);
     setSearching(false);
-    setSearched(true);
+    setSearched(!searchError);
+    if (searchError) setError(searchError.message);
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -178,6 +243,7 @@ function DiscountForm({
     if (isEdit && maxUses !== null && maxUses < (initial?.used_count ?? 0))
       return setError(`الكود اتستخدم ${initial?.used_count} مرة، فالحد الأقصى مينفعش يبقى أقل من كده.`);
 
+    if (f.starts && f.expires && f.starts > f.expires) return setError('تاريخ البداية لازم يكون قبل تاريخ الانتهاء أو في نفس اليوم.');
     setSaving(true);
 
     const payload = {
@@ -185,7 +251,16 @@ function DiscountForm({
       type: f.type,
       value,
       customer_id: customer?.id ?? null,
-      expires_at: f.expires ? new Date(`${f.expires}T23:59:59`).toISOString() : null,
+      applies_to: f.scope,
+      car_id: f.scope === 'car' ? f.item || null : null,
+      apartment_id: f.scope === 'apartment' ? f.item || null : null,
+      airport_service_id: f.scope === 'airport' ? f.item || null : null,
+      min_days: f.minDays ? Number(f.minDays) : null,
+      min_amount_egp: f.minAmount ? Number(f.minAmount) : null,
+      starts_at: f.starts ? (initial?.starts_at && f.starts === dateInput(initial.starts_at) ? initial.starts_at :
+        cairoDateBoundary(f.starts, false)) : null,
+      expires_at: f.expires ? (initial?.expires_at && f.expires === dateInput(initial.expires_at) ? initial.expires_at :
+        cairoDateBoundary(f.expires, true)) : null,
       max_uses: maxUses,
       active: f.active,
     };
@@ -196,13 +271,7 @@ function DiscountForm({
       : await supabase.from('discount_codes').insert(payload).select('id').single();
 
     if (err) {
-      setError(
-        err.code === '23505'
-          ? 'الكود ده موجود قبل كده، اختار كود تاني.'
-          : err.code === '42501'
-            ? 'الحساب ده ملوش صلاحية التعديل. اتأكد إنه أدمن.'
-            : err.message
-      );
+      setError(err.message);
       setSaving(false);
       return;
     }
@@ -420,6 +489,33 @@ function DiscountForm({
           >
             <h3 className="font-bold text-gold">القيود</h3>
             <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="ينطبق على">
+                <select value={f.scope} className={inputClass} style={fieldSpacing}
+                  onChange={(event) => setF((previous) => ({ ...previous, scope: event.target.value as Scope, item: '' }))}>
+                  {Object.entries(scopeLabels).map(([scope, label]) => <option key={scope} value={scope}>{label}</option>)}
+                </select>
+              </Field>
+              {f.scope !== 'all' && <Field label="حدد عنصر معين (اختياري)">
+                <select value={f.item} className={inputClass} style={fieldSpacing}
+                  onChange={(event) => set('item', event.target.value)}>
+                  <option value="">كل العناصر</option>
+                  {choices[f.scope].map((item) => <option key={item.id} value={item.id}>{item.name_ar}</option>)}
+                </select>
+              </Field>}
+              <Field label="الحد الأدنى لعدد الأيام">
+                <input type="number" min={1} step={1} max={2147483647} value={f.minDays} className={inputClass}
+                  style={fieldSpacing} onChange={(event) => set('minDays', event.target.value)} />
+              </Field>
+              <Field label="الحد الأدنى للمبلغ بالجنيه">
+                <input type="number" min={0} step="0.01" value={f.minAmount} className={inputClass}
+                  style={fieldSpacing} onChange={(event) => set('minAmount', event.target.value)} />
+              </Field>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="يبدأ من تاريخ">
+                <input type="date" value={f.starts} className={inputClass} style={fieldSpacing}
+                  onChange={(event) => set('starts', event.target.value)} />
+              </Field>
               <Field label="تاريخ الانتهاء" hint="سيبه فاضي لو الكود مالوش انتهاء.">
                 <input
                   type="date"
@@ -515,6 +611,7 @@ function DiscountForm({
 
 /* ================= الصفحة ================= */
 export default function AdminDiscountsPage() {
+  const [choices, setChoices] = useState<CatalogChoices>(emptyChoices);
   const [items, setItems] = useState<Discount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -533,20 +630,27 @@ export default function AdminDiscountsPage() {
     setLoading(true);
     setError('');
 
-    const { data, error: err } = await createClient()
-      .from('discount_codes')
-      .select('*, customer:profiles!customer_id(id, full_name, phone, customer_code)')
-      .order('created_at', { ascending: false });
+    const db = createClient();
+    const [{ data, error: err }, usage, ...catalog] = await Promise.all([
+      db.from('discount_codes').select('id,code,type,value,customer_id,expires_at,max_uses,active,created_at,applies_to,car_id,apartment_id,airport_service_id,starts_at,min_days,min_amount_egp,customer:profiles!customer_id(id,full_name,phone,customer_code)')
+        .order('created_at', { ascending: false }),
+      readWebsiteDiscountUsage(db),
+      ...Object.values(catalogTables).map((table) => db.from(table).select('id,name_ar').order('name_ar')),
+    ] as const);
+    const catalogError = catalog.find((entry) => entry.error)?.error;
+    setChoices({ car: catalog[0].data ?? [], apartment: catalog[1].data ?? [], airport: catalog[2].data ?? [] });
+    if (catalogError) setError(catalogError.message);
 
-    if (err) {
-      setError('مقدرناش نحمّل الأكواد: ' + err.message);
+    const discountError = err ?? usage.error;
+    if (discountError) {
+      setError('مقدرناش نحمّل الأكواد: ' + discountError.message);
       setItems([]);
     } else {
       setItems(
         (data ?? []).map((d: any) => ({
           ...d,
           value: Number(d.value),
-          used_count: d.used_count ?? 0,
+          used_count: usage.counts?.get(d.id) ?? 0,
           customer: Array.isArray(d.customer) ? (d.customer[0] ?? null) : (d.customer ?? null),
         })) as Discount[]
       );
@@ -624,7 +728,7 @@ export default function AdminDiscountsPage() {
   }, [items, query, filter]);
 
   const counts = useMemo(() => {
-    const c = { all: items.length, active: 0, disabled: 0, expired: 0, exhausted: 0 };
+    const c = { all: items.length, active: 0, disabled: 0, expired: 0, exhausted: 0, scheduled: 0 };
     items.forEach((d) => (c[statusOf(d)] += 1));
     return c;
   }, [items]);
@@ -776,6 +880,7 @@ export default function AdminDiscountsPage() {
             [
               ['all', 'الكل'],
               ['active', 'شغّال'],
+              ['scheduled', 'لسه مابدأش'],
               ['expired', 'منتهي'],
               ['exhausted', 'اتستهلك'],
               ['disabled', 'متوقف'],
@@ -858,6 +963,7 @@ export default function AdminDiscountsPage() {
                     <tr key={d.id} className="border-b border-line/60 transition hover:bg-navy/50">
                       <td style={{ padding: '0.9rem 1rem' }}>
                         <CodeChip d={d} />
+                        <p className="text-xs text-muted" style={{ marginBlockStart: '0.4rem' }}>{conditions(d, choices)}</p>
                       </td>
                       <td className="text-lg font-extrabold text-white" style={{ padding: '0.9rem 1rem' }}>
                         {valueLabel(d)}
@@ -933,6 +1039,7 @@ export default function AdminDiscountsPage() {
                     <Expiry d={d} />
                   </div>
 
+                  <p className="text-sm text-muted">{conditions(d, choices)}</p>
                   <Actions d={d} />
                 </div>
               );
@@ -945,6 +1052,7 @@ export default function AdminDiscountsPage() {
       {formOpen && (
         <DiscountForm
           initial={editing}
+          choices={choices}
           onClose={() => setFormOpen(false)}
           onSaved={() => {
             setFormOpen(false);

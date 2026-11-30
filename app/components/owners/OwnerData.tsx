@@ -8,14 +8,15 @@ export type OwnerBalance = {
   remaining_egp: number;
 };
 
-export const balanceColumns = 'owner_id,full_name,phone,apartments_count,earned_egp,paid_egp,remaining_egp';
-export const bookingColumns = 'id,apartment_name_ar,guest_name,start_date,end_date,status,owner_share_egp';
+export const balanceColumns = 'owner_id,full_name,phone,apartments_count,paid_egp';
+export const bookingColumns = 'id,apartment_name_ar:item_name_ar,guest_name:customer_name,guest_phone:customer_phone,start_date,end_date,status,owner_share_egp';
 export const payoutColumns = 'id,amount_egp,paid_at,note';
 
 type OwnerBooking = {
   id: string;
   apartment_name_ar: string | null;
   guest_name: string | null;
+  guest_phone: string | null;
   start_date: string;
   end_date: string;
   status: string;
@@ -79,7 +80,7 @@ export function BookingTable(props: { bookings: OwnerBooking[]; admin?: false } 
 
   const rows = props.bookings.map((booking, index) => {
     const cells = [
-      booking.apartment_name_ar ?? '—', booking.guest_name ?? '—',
+      booking.apartment_name_ar ?? '—', booking.guest_name?.trim() || booking.guest_phone || '—',
       dateAr(booking.start_date), dateAr(booking.end_date),
       statusLabels[booking.status] ?? booking.status,
     ];

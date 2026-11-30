@@ -2,7 +2,16 @@
   "Brand": {
     "name": "Solo Limo"
   },
+  "Social": {
+    "follow": "Follow us",
+    "whatsapp": "WhatsApp",
+    "instagram": "Instagram",
+    "tiktok": "TikTok",
+    "facebook": "Facebook",
+    "snapchat": "Snapchat"
+  },
   "Header": {
+    "cairoStatus": "Cairo time, date and weather",
     "about": "About us",
     "contact": "Contact us",
     "faq": "FAQ",
@@ -67,7 +76,7 @@
   "airportTitle": "Airport pickup",
   "airportText": "Our driver waits for you in the arrivals hall",
   "carsTitle": "Car rental",
-  "carsText": "A luxury fleet with a driver",
+  "carsText": "Luxury and family cars with a driver.",
   "apartmentsTitle": "Hotel apartments",
   "apartmentsText": "Comfortable stays with hotel service"
 },
@@ -144,7 +153,7 @@
   "airportTitle": "Airport pickup and procedures",
   "airportText": "Our driver waits for you in the arrivals hall, with a simple guide explaining the arrival and departure steps.",
   "carsTitle": "Car rental",
-  "carsText": "A fleet of luxury and family cars, for the duration that suits you.",
+  "carsText": "Luxury and family cars with a driver.",
   "apartmentsTitle": "Hotel apartments",
   "apartmentsText": "Fully equipped apartments with hotel service, suitable for short and long stays.",
 
@@ -289,7 +298,7 @@
   "airportButton": "Airport guide",
 
   "carsTitle": "Car rental",
-  "carsText": "A fleet of luxury and family cars, for the duration that suits you.",
+  "carsText": "Luxury and family cars with a driver.",
   "carsF1": "Luxury and family cars",
   "carsF3": "Online booking and payment",
   "carsButton": "Browse cars",
@@ -557,6 +566,8 @@
   "ctaWhatsapp": "Chat on WhatsApp"
 },
 "CarsPage": {
+  "withDriver": "With driver",
+  "driverIntro": "All our cars come with a driver.",
   "badge": "Car rental",
   "title": "Choose your car <g>and start your trip</g>",
   "intro": "A fleet of luxury and family cars, and clear prices in EGP or USD.",
@@ -596,6 +607,8 @@
   "ctaWhatsapp": "Chat on WhatsApp"
 },
 "Booking": {
+  "withDriver": "With driver",
+  "err_car_unavailable": "No car of this model is available on these dates",
   "bookingLoadFailed": "We could not load the booking details. Please try again.",
   "bookingRetry": "Try again",
   "badgeCar": "Car booking",
@@ -629,7 +642,7 @@
   "notesPlaceholder": "e.g. flight number, or any special request...",
   "discountTitle": "Discount code",
   "discountHint": "Have a code? Enter it here.",
-  "codePlaceholder": "SOLO-XXXXX",
+  "codePlaceholder": "SL4821",
   "apply": "Apply",
   "applied": "Discount applied",
   "remove": "Remove",
@@ -720,6 +733,7 @@
   "err_bad_passengers": "Passengers must be between 1 and 20."
 },
 "Details": {
+  "withDriver": "With driver",
   "backCars": "Back to cars",
   "backApartments": "Back to apartments",
   "notFoundTitle": "We could not find what you are looking for",
@@ -890,6 +904,11 @@
     "adminFlight": "Flight number"
   },
   "Order": {
+    "discountRefresh": "Apply the discount code again after changing the booking or currency.",
+    "err_discount_wrong_service": "This code does not apply to these services",
+    "err_discount_min_days": "This code requires a booking of {n} days or more",
+    "err_discount_min_amount": "This code requires a subtotal of {x} EGP or more",
+    "err_discount_not_started": "This code is not available yet",
     "tripType": "Trip type",
     "changeCar": "Change car",
     "changeTrip": "Change trip type",
@@ -941,7 +960,7 @@
     "orderCode": "Order {code}",
     "combined": "Combined order ({count})",
     "orderWhatsapp": "Hello, I’m following up on order {code}.",
-    "discountOrder": "The code applies to the entire order of priced services.",
+    "discountOrder": "The discount appears next to each service it applies to.",
     "dailyZoneFee": "{fee} per day",
     "zoneFeeBreakdown": "{fee} per day × {days, plural, one {# day} other {# days}} = {total}",
     "orderSubtotal": "Order subtotal",

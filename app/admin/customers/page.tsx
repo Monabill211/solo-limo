@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { whatsAppUrl } from '@/app/lib/site';
 import type { BookingStatus } from '@/app/lib/booking-payment';
 import type { BookingType } from '@/app/lib/booking-details';
 import { Account, Order } from '@/messages/ar.json';
@@ -16,7 +17,7 @@ type Customer = {
 
 type Booking = {
   id: string;
-  user_id: string;
+  user_id: string | null;
   booking_type: BookingType;
   status: BookingStatus;
   total: number;
@@ -100,6 +101,7 @@ export default function AdminCustomersPage() {
         .select(
           'id, user_id, booking_type, item_name_ar, status, total, total_egp, currency, start_date, end_date, created_at, cars(name_ar), apartments(name_ar)'
         )
+        .eq('source', 'website')
         .order('created_at', { ascending: false }),
       fetch('/api/admin/customers')
         .then((r) => (r.ok ? r.json() : Promise.reject()))
@@ -155,6 +157,7 @@ export default function AdminCustomersPage() {
   const statsMap = useMemo(() => {
     const m = new Map<string, Stats>();
     bookings.forEach((b) => {
+      if (!b.user_id) return;
       const s = m.get(b.user_id) ?? { count: 0, paidCount: 0, spent: 0, last: null };
       s.count += 1;
       if (b.status === 'paid') {
@@ -279,9 +282,10 @@ export default function AdminCustomersPage() {
         </button>
         {wa && (
           <a
-            href={`https://wa.me/${wa}`}
+            href={whatsAppUrl(undefined, wa)}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
+            aria-label="واتساب"
             style={{ padding: '0.4rem 0.95rem' }}
             className="rounded-lg border border-[#25d366]/50 text-sm font-bold text-[#25d366] transition hover:bg-[#25d366] hover:text-white"
           >
@@ -645,9 +649,10 @@ export default function AdminCustomersPage() {
             >
               {waNumber(selected.phone) && (
                 <a
-                  href={`https://wa.me/${waNumber(selected.phone)}`}
+                  href={whatsAppUrl(undefined, waNumber(selected.phone) ?? undefined)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
+                  aria-label="واتساب"
                   style={{ padding: '0.65rem 1.4rem' }}
                   className="rounded-xl bg-[#25d366] font-bold text-white transition hover:brightness-110"
                 >
@@ -744,11 +749,10 @@ export default function AdminCustomersPage() {
                 <div className="flex flex-col gap-3" style={{ marginBlockStart: '1.5rem' }}>
                   {waNumber(resetFor.phone) && (
                     <a
-                      href={`https://wa.me/${waNumber(resetFor.phone)}?text=${encodeURIComponent(
-                        waMessage(resetFor, newPassword)
-                      )}`}
+                      href={whatsAppUrl(waMessage(resetFor, newPassword), waNumber(resetFor.phone) ?? undefined)}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
+                      aria-label="واتساب"
                       style={{ padding: '0.75rem 1rem' }}
                       className="rounded-xl bg-[#25d366] font-bold text-white transition hover:brightness-110"
                     >

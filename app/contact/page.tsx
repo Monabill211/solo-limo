@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { whatsAppUrl } from '@/app/lib/site';
+import { SocialIcon, SocialIconLinks, WhatsAppLink } from '@/app/components/layout/SocialLinks';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 const PHONE = '+201044443195';
-const WHATSAPP_URL = 'https://wa.me/201044443195';
 
 const icon = (path: React.ReactNode, size = 'h-6 w-6') => (
   <svg
@@ -20,14 +21,6 @@ const icon = (path: React.ReactNode, size = 'h-6 w-6') => (
     {path}
   </svg>
 );
-
-// غيّر الروابط دي لصفحاتك، والرابط الفاضي ('') بيشيل الأيقونة
-const SOCIAL = [
-  { key: 'Facebook', href: 'https://facebook.com/', svg: icon(<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />, 'h-5 w-5') },
-  { key: 'Instagram', href: 'https://instagram.com/', svg: icon(<><rect x="2" y="2" width="20" height="20" rx="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><path d="M17.5 6.5h.01" /></>, 'h-5 w-5') },
-  { key: 'TikTok', href: 'https://tiktok.com/', svg: icon(<><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></>, 'h-5 w-5') },
-  { key: 'Telegram', href: 'https://t.me/', svg: icon(<><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></>, 'h-5 w-5') },
-].filter((s) => s.href);
 
 const SUBJECTS = ['booking', 'cars', 'apartments', 'airport', 'other'] as const;
 
@@ -59,7 +52,7 @@ export default function ContactPage() {
       message,
     ].join('\n');
 
-    window.open(`${WHATSAPP_URL}?text=${encodeURIComponent(text)}`, '_blank');
+    window.open(whatsAppUrl(text), '_blank', 'noopener,noreferrer');
     setSent(true);
   }
 
@@ -106,27 +99,18 @@ export default function ContactPage() {
         >
           {/* ----- الجنب: الكروت ----- */}
           <div className="flex flex-col gap-5">
-            <a
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="group flex items-center gap-4 rounded-3xl border border-line bg-navy-light transition duration-300 hover:-translate-y-1 hover:border-[#25d366] hover:shadow-xl hover:shadow-[#25d366]/15"
+            <WhatsAppLink
+              className="group flex items-center gap-4 rounded-3xl border border-line bg-navy-light transition duration-300 hover:-translate-y-1 hover:border-gold hover:shadow-xl hover:shadow-gold/15"
               style={{ padding: '1.5rem' }}
             >
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#25d366]/15 text-[#25d366] transition group-hover:bg-[#25d366] group-hover:text-white">
-                {icon(
-                  <>
-                    <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
-                    <path d="M9 10c.5 2 2 3.5 4 4l1.3-1.2 2 1-.5 1.3c-2.8.6-6.3-2.9-6.8-6.1l1.3-.5 1 2z" />
-                  </>,
-                  'h-7 w-7'
-                )}
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gold/15 text-gold transition group-hover:bg-gold group-hover:text-navy">
+                <SocialIcon channel="whatsapp" className="h-7 w-7" />
               </span>
               <span className="flex flex-col gap-0.5">
                 <span className="text-lg font-bold text-white">{t('whatsappTitle')}</span>
                 <span className="text-sm text-muted">{t('whatsappText')}</span>
               </span>
-            </a>
+            </WhatsAppLink>
 
             <a
               href={`tel:${PHONE}`}
@@ -147,30 +131,17 @@ export default function ContactPage() {
               </span>
             </a>
 
-            {SOCIAL.length > 0 && (
-              <div
-                className="rounded-3xl border border-line bg-navy-light"
-                style={{ padding: '1.5rem' }}
-              >
-                <p className="text-lg font-bold text-white" style={{ marginBlockEnd: '1rem' }}>
-                  {t('followTitle')}
-                </p>
-                <div className="flex flex-wrap gap-3">
-                  {SOCIAL.map((s) => (
-                    <a
-                      key={s.key}
-                      href={s.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={s.key}
-                      className="flex h-12 w-12 items-center justify-center rounded-full border border-line text-gold transition hover:-translate-y-1 hover:border-gold hover:bg-gold hover:text-navy"
-                    >
-                      {s.svg}
-                    </a>
-                  ))}
-                </div>
+            <div
+              className="rounded-3xl border border-line bg-navy-light"
+              style={{ padding: '1.5rem' }}
+            >
+              <p className="text-lg font-bold text-white" style={{ marginBlockEnd: '1rem' }}>
+                {t('followTitle')}
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <SocialIconLinks className="flex h-12 w-12 items-center justify-center rounded-full border border-line text-gold transition hover:-translate-y-1 hover:border-gold hover:bg-gold hover:text-navy" />
               </div>
-            )}
+            </div>
 
             <div
               className="flex items-start gap-3 rounded-2xl border border-gold/30 bg-gold/5 text-sm leading-7 text-white/80"

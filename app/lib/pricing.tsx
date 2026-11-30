@@ -34,13 +34,15 @@ export function allocateOrderDiscount(subtotals: number[], discount: Discount | 
 }
 
 type DiscountRules = {
-  active: boolean; expires_at: string | null; max_uses: number | null; used_count: number; customer_id: string | null;
+  active: boolean; starts_at: string | null; expires_at: string | null; max_uses: number | null; used_count: number; customer_id: string | null;
 };
 
 export function discountProblem(discount: DiscountRules | null, userId: string) {
   if (!discount) return 'discount_invalid';
   if (!discount.active) return 'discount_inactive';
-  if (discount.expires_at && new Date(discount.expires_at).getTime() <= Date.now()) return 'discount_expired';
+  const now = Date.now();
+  if (discount.starts_at && new Date(discount.starts_at).getTime() > now) return 'discount_not_started';
+  if (discount.expires_at && new Date(discount.expires_at).getTime() < now) return 'discount_expired';
   if (discount.max_uses !== null && discount.used_count >= discount.max_uses) return 'discount_used_up';
   if (discount.customer_id && discount.customer_id !== userId) return 'discount_not_yours';
   return null;

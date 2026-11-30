@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { WhatsAppLink } from '@/app/components/layout/SocialLinks';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
-const WHATSAPP_URL = 'https://wa.me/201044443195';
 
 import { CATS, QUESTIONS, type Cat } from './questions';
 
@@ -323,15 +323,12 @@ export default function FaqPage() {
             </p>
 
             <div className="relative flex flex-wrap justify-center gap-3">
-              <a
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noreferrer"
+              <WhatsAppLink
                 style={{ padding: '0.85rem 2.2rem' }}
                 className="rounded-xl bg-linear-to-br from-gold to-gold-light text-lg font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40"
               >
                 {t('ctaWhatsapp')}
-              </a>
+              </WhatsAppLink>
               <Link
                 href="/contact"
                 style={{ padding: '0.85rem 2.2rem' }}

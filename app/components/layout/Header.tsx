@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import CairoStatus from './CairoStatus';
 import HeaderAuth from './HeaderAuth';
 import LanguageSwitcher from './LanguageSwitcher';
 import CurrencySwitcher from './CurrencySwitcher';
@@ -33,7 +34,7 @@ export default function Header() {
       {/* ---------- الجزء اللي فوق ---------- */}
       <div className="border-b border-line bg-navy">
         <div
-          className="flex w-full max-w-6xl items-center justify-between gap-4"
+          className="flex w-full max-w-6xl items-center justify-between gap-2 md:gap-4"
           style={{ marginInline: 'auto', paddingInline: '1rem', paddingBlock: '0.6rem' }}
         >
           {/* زرار البرجر منيو (موبايل فقط) */}
@@ -128,7 +129,8 @@ export default function Header() {
             ))}
           </nav>
 
-          <a href={`tel:${PHONE}`} dir="ltr" className="text-base font-bold text-gold md:text-lg">
+          <CairoStatus />
+          <a href={`tel:${PHONE}`} dir="ltr" className="shrink-0 text-xs font-bold text-gold sm:text-base md:text-lg">
             {PHONE}
           </a>
         </div>

@@ -1,13 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import { whatsAppUrl } from '@/app/lib/site';
+import { WhatsAppLink } from '@/app/components/layout/SocialLinks';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import type { CatalogItem } from '@/app/lib/public-catalog';
 import { useCurrency } from '@/app/providers/CurrencyProvider';
 
-const WHATSAPP_URL = 'https://wa.me/201044443195';
 
 type Kind = 'car' | 'apartment';
 
@@ -54,7 +55,7 @@ export default function ItemDetails({ type, row }: { type: Kind; row: CatalogIte
   const go = (n: number) => setActive((a) => (a + n + count) % count);
 
   const bookHref = `/booking?type=${type}&id=${row.id}`;
-  const waText = encodeURIComponent(`${t('waMessage')} ${name}`);
+  const waText = `${t('waMessage')} ${name}${isCar ? ` (${t('withDriver')})` : ''}`;
 
   const arrow =
     'absolute top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-xl text-white backdrop-blur transition hover:bg-gold hover:text-navy';
@@ -163,6 +164,8 @@ export default function ItemDetails({ type, row }: { type: Kind; row: CatalogIte
               {isCar ? t('badgeCar') : t('badgeApartment')}
             </span>
             <p aria-hidden="true" className="text-3xl font-extrabold leading-snug text-white md:text-4xl">{name}</p>
+            {isCar && <span className="w-fit rounded-full border border-gold/40 text-xs font-semibold text-gold-light"
+              style={{ padding: '0.2rem 0.6rem' }}>{t('withDriver')}</span>}
             {!isCar && location && (
               <p className="flex items-center gap-1.5 text-muted" style={{ marginBlockStart: '0.5rem' }}>
                 {location}
@@ -203,15 +206,13 @@ export default function ItemDetails({ type, row }: { type: Kind; row: CatalogIte
               {t('bookNow')}
             </Link>
 
-            <a
-              href={`${WHATSAPP_URL}?text=${waText}`}
-              target="_blank"
-              rel="noreferrer"
+            <WhatsAppLink
+              href={whatsAppUrl(waText)}
               style={{ padding: '0.8rem 1.5rem', marginBlockStart: '0.75rem' }}
               className="block rounded-xl border border-white/20 bg-white/5 text-center font-bold text-white transition hover:border-[#25d366] hover:bg-[#25d366]"
             >
               {t('askWhatsapp')}
-            </a>
+            </WhatsAppLink>
 
             <ul className="flex flex-col gap-2 text-sm text-muted" style={{ marginBlockStart: '1.25rem' }}>
               {[t('trust1'), t('trust2'), t('trust3')].map((x) => (

@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
-  balanceColumns, BookingTable, DataError, DataTable, money, PayoutTable, payoutColumns,
+  balanceColumns, bookingColumns, BookingTable, DataError, DataTable, money, PayoutTable, payoutColumns,
 } from '@/app/components/owners/OwnerData';
 import { requireAdmin } from '@/app/lib/admin-server';
 import { createAuthClient } from '@/app/lib/auth-server';
 import { readAllRows } from '@/app/lib/owner-rows';
+import { readWebsiteOwnerEarnings } from '@/app/lib/website-owner-earnings';
 import OwnerAction from '../OwnerAction';
 import { commissionColumns, formatCommission } from '../commission';
 
@@ -18,16 +19,18 @@ export default async function OwnerDetails({ params }: { params: Promise<{ id: s
   if (error) return <DataError message={'تعذّر تحميل بيانات المالك. ' + error.message} />;
   if (!owner) notFound();
 
-  const [settings, apartments, bookings, payouts] = await Promise.all([
+  const [settings, apartments, bookings, payouts, earnings] = await Promise.all([
     db.from('owner_settings').select(`notes,${commissionColumns}`).eq('owner_id', id).maybeSingle(),
     readAllRows((from, to) => db.from('apartments').select('id,name_ar,active,owner_price_egp,price_egp')
       .eq('owner_id', id).order('name_ar').order('id').range(from, to)),
-    readAllRows((from, to) => db.from('bookings').select('id,apartment_name_ar:item_name_ar,guest_name:customer_name,start_date,end_date,status,owner_share_egp,total,currency,commission_egp')
-      .eq('owner_id', id).order('start_date', { ascending: false }).order('created_at', { ascending: false })
+    readAllRows((from, to) => db.from('bookings').select(`${bookingColumns},total,currency,commission_egp`)
+      .eq('source', 'website').eq('owner_id', id).order('start_date', { ascending: false }).order('created_at', { ascending: false })
       .order('id').range(from, to)),
     readAllRows((from, to) => db.from('owner_payouts').select(payoutColumns)
       .eq('owner_id', id).order('paid_at', { ascending: false }).order('id').range(from, to)),
+    readWebsiteOwnerEarnings(id),
   ]);
+  const balance = { ...owner, earned_egp: earnings.earned(id), remaining_egp: earnings.remaining(id, owner.paid_egp) };
 
   return (
     <div className="flex flex-col gap-5">
@@ -35,14 +38,15 @@ export default async function OwnerDetails({ params }: { params: Promise<{ id: s
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-extrabold text-gold">{owner.full_name || 'بيانات المالك'}</h1>
         <p className="text-muted">الهاتف <bdi>{owner.phone || '—'}</bdi> · العمولة {formatCommission(settings.data)}</p>
-        <p className="text-muted">الرصيد المتبقي <strong className="text-gold-light">{money(owner.remaining_egp)}</strong></p>
+        <p className="text-muted">الرصيد المتبقي <strong className="text-gold-light">{earnings.error ? '—' : money(balance.remaining_egp)}</strong></p>
+        {earnings.error && <DataError message={'تعذّر تحميل أرباح الموقع. ' + earnings.error.message} />}
         {settings.error ? <DataError message={'تعذّر تحميل إعدادات المالك. ' + settings.error.message} />
           : settings.data?.notes && <p className="whitespace-pre-wrap text-muted">{settings.data.notes}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
-        {!settings.error && <OwnerAction action="edit" owner={owner} notes={settings.data?.notes} commission={settings.data} />}
-        <OwnerAction action="reset" owner={owner} />
-        <OwnerAction action="payout" owner={owner} />
+        {!settings.error && <OwnerAction action="edit" owner={balance} notes={settings.data?.notes} commission={settings.data} />}
+        <OwnerAction action="reset" owner={balance} />
+        {!earnings.error && <OwnerAction action="payout" owner={balance} />}
       </div>
       <h2 className="text-lg font-bold">الشقق</h2>
       {apartments.error ? <DataError message={'تعذّر تحميل الشقق. ' + apartments.error.message} /> :

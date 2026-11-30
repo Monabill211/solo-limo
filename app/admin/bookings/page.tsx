@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { whatsAppUrl } from '@/app/lib/site';
 import { createClient } from '@/app/lib/supabase/client';
 import type { BookingStatus, PaymentOption } from '@/app/lib/booking-payment';
 import type { BookingType } from '@/app/lib/booking-details';
@@ -158,6 +159,7 @@ export default function AdminBookingsPage() {
       .select(
         '*, cars(name_ar), apartments(name_ar), airport_services(name_ar), discount_codes(code), booking_extras(quantity, unit_price, extras(name_ar)), booking_finance(*), payments(id, status, amount, currency, provider, created_at)'
       )
+      .eq('source', 'website')
       .order('created_at', { ascending: false }),
     fetch('/api/admin/zones').then(async (response): Promise<{ id: string; name_ar: string }[]> =>
       response.ok ? response.json() : []).catch(() => []),
@@ -281,7 +283,7 @@ export default function AdminBookingsPage() {
     setActionError('');
 
     const { error: err } = await createClient().from('bookings').update({ status: next })
-      .eq('id', b.id).eq('status', b.status).eq('amount_paid', b.amount_paid).select('id').single();
+      .eq('source', 'website').eq('id', b.id).eq('status', b.status).eq('amount_paid', b.amount_paid).select('id').single();
 
     if (err) {
       const msg =
@@ -306,7 +308,7 @@ export default function AdminBookingsPage() {
     setBusyId(b.id);
     setActionError('');
 
-    const { error: err } = await createClient().from('bookings').delete().eq('id', b.id).select('id').single();
+    const { error: err } = await createClient().from('bookings').delete().eq('source', 'website').eq('id', b.id).select('id').single();
 
     if (err) {
       setActionError(err.message);
@@ -331,7 +333,7 @@ export default function AdminBookingsPage() {
     const { error } = await createClient().from('bookings').update({
       unit_price: unit, total: round2(unit * booking.days), status: hotelStatus,
       payment_option: hotelStatus === 'reserved' ? 'on_arrival' : 'full',
-    }).eq('id', booking.id).eq('booking_type', 'hotel').eq('status', 'requested').select('id').single();
+    }).eq('source', 'website').eq('id', booking.id).eq('booking_type', 'hotel').eq('status', 'requested').select('id').single();
     if (error) setActionError(error.message);
     else {
       await load();
@@ -790,9 +792,10 @@ export default function AdminBookingsPage() {
                   </div>
                   {waNumber(selected.customer_phone) && (
                     <a
-                      href={`https://wa.me/${waNumber(selected.customer_phone)}`}
+                      href={whatsAppUrl(undefined, waNumber(selected.customer_phone) ?? undefined)}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
+                      aria-label="واتساب"
                       style={{ padding: '0.5rem 1.2rem' }}
                       className="rounded-xl bg-[#25d366] text-sm font-bold text-white transition hover:brightness-110"
                     >

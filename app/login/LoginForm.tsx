@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { whatsAppUrl } from '@/app/lib/site';
+import { WhatsAppLink } from '@/app/components/layout/SocialLinks';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { createClient } from '../lib/supabase/client';
 
-const WHATSAPP_URL = 'https://wa.me/201044443195';
 
 type Mode = 'login' | 'signup';
 
@@ -143,7 +144,7 @@ export default function LoginForm({ signup, nextPath, confirmationFailed, confir
     }
   }
 
-  const waLink = `${WHATSAPP_URL}?text=${encodeURIComponent(t('forgotMessage') + email)}`;
+  const waLink = whatsAppUrl(t('forgotMessage') + email);
 
   return (
     <div
@@ -253,14 +254,12 @@ export default function LoginForm({ signup, nextPath, confirmationFailed, confir
                   required={isLogin}
                   autoComplete="current-password"
                 />
-                <a
+                <WhatsAppLink
                   href={waLink}
-                  target="_blank"
-                  rel="noreferrer"
                   className="w-fit text-sm text-gold-light hover:underline"
                 >
                   {t('forgot')}
-                </a>
+                </WhatsAppLink>
               </fieldset>
 
               {/* ----- إنشاء حساب ----- */}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createClient } from '../../lib/supabase/client';
 import { catalogError, catalogImageAccept, isCatalogMoney, newCatalogId, saveCatalogRecord, uploadCatalogImages } from '../../lib/supabase/admin-catalog';
 
 export type CarRow = {
@@ -13,6 +14,7 @@ export type CarRow = {
   model: string | null;
   year: number | null;
   seats: number | null;
+  quantity: number;
   images: string[];
   price_egp: number;
   price_usd: number;
@@ -73,6 +75,7 @@ export default function CarForm({
     brand: initial?.brand ?? '',
     model: initial?.model ?? '',
     year: initial?.year?.toString() ?? '',
+    quantity: String(initial?.quantity ?? 1),
     seats: initial?.seats?.toString() ?? '',
     price_egp: initial?.price_egp?.toString() ?? '',
     price_usd: initial?.price_usd?.toString() ?? '',
@@ -141,6 +144,10 @@ export default function CarForm({
       return setError('تكلفة اليوم لازم تكون رقم صحيح.');
 
     const year = f.year === '' ? null : Number(f.year);
+    const quantity = Number(f.quantity);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 2147483647) {
+      return setError('عدد السيارات لازم يكون رقم صحيح من 1 أو أكثر.');
+    }
     const seats = f.seats === '' ? null : Number(f.seats);
     if ((year !== null && (!Number.isInteger(year) || year < 1990 || year > 2100)) ||
         (seats !== null && (!Number.isInteger(seats) || seats < 1 || seats > 60))) {
@@ -156,6 +163,7 @@ export default function CarForm({
       model: f.model.trim() || null,
       year,
       seats,
+      quantity,
       images,
       price_egp: priceEgp,
       price_usd: priceUsd,
@@ -166,9 +174,17 @@ export default function CarForm({
     setSaving(true);
     try {
       recordId.current ??= newCatalogId();
-      const error = await saveCatalogRecord('cars', recordId.current, isEdit, payload, cost);
-      if (error) setError(error);
-      else onSaved();
+      const error = await saveCatalogRecord('cars', recordId.current, isEdit,
+        isEdit ? payload : { ...payload, active: false }, cost);
+      if (error) {
+        setError(error);
+        return;
+      }
+      // The catalog RPC's car column list may predate the quantity column.
+      const { error: quantityError } = await createClient().from('cars')
+        .update(isEdit ? { quantity } : { quantity, active: f.active }).eq('id', recordId.current).select('id').single();
+      if (quantityError) throw quantityError;
+      onSaved();
     } catch (error) {
       setError(catalogError(error));
     } finally {
@@ -265,6 +281,11 @@ export default function CarForm({
                   style={{ padding: '0.75rem 1rem' }}
                   className={`${inputClass} text-start`}
                 />
+              </Field>
+              <Field label="عدد السيارات المتاحة من هذا الموديل">
+                <input type="number" required min={1} max={2147483647} step={1}
+                  value={f.quantity} onChange={(event) => set('quantity', event.target.value)}
+                  className={inputClass} style={{ padding: '0.75rem 1rem' }} />
               </Field>
               <Field label="عدد المقاعد">
                 <input

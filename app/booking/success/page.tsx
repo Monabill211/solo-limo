@@ -1,5 +1,6 @@
 ﻿import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { WhatsAppLink } from '@/app/components/layout/SocialLinks';
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server';
 import BookingItemDetails from '@/app/components/booking/BookingItemDetails';
 import MockCardForm from '@/app/components/booking/MockCardForm';
@@ -31,7 +32,8 @@ export default async function BookingSuccessPage({
 
   const db = serviceClient();
   if (!orderId && !bookingId && legacyOrder) {
-    const { data } = await db.from('payments').select('booking_id').eq('provider', 'paymob')
+    const { data } = await db.from('payments').select('booking_id,bookings!inner(id)').eq('provider', 'paymob')
+      .eq('bookings.source', 'website').eq('bookings.user_id', user.id)
       .eq('provider_order_id', legacyOrder).maybeSingle();
     bookingId = data?.booking_id;
   }
@@ -42,7 +44,7 @@ export default async function BookingSuccessPage({
     customer_name,customer_phone,notes,pickup_address,pickup_location_url,dropoff_address,sign_name,bags,
     passengers,child_seat,companions,traveler_country,visa_status,documents_notes,hotel_name,room_type,rooms,
     zone_id,zone_days,zone_fee,total,currency,payment_option,amount_paid,balance_due,payments(provider,status)
-  `).eq('user_id', user.id);
+  `).eq('source', 'website').eq('user_id', user.id);
   const { data } = await (orderId ? bookings.eq('order_id', orderId) : bookings.eq('id', bookingId!))
     .order('created_at').order('id');
   if (!data?.length) return <Unknown />;
@@ -83,7 +85,7 @@ export default async function BookingSuccessPage({
   const whatsapp = confirmationWhatsApp([
     t('orderWhatsapp', { code }),
     ...items.map((item) => [
-      item.name, item.dates,
+      item.name, item.booking_type === 'car' ? b('withDriver') : '', item.dates,
       ...bookingDetailLines(item.details, lang, t, b).filter(({ label }) =>
         label !== t('documents_notes') && label !== b('notes')).map(({ label, value }) => `${label} · ${value}`),
       item.zoneSummary,
@@ -102,7 +104,7 @@ export default async function BookingSuccessPage({
     <main className="flex w-full max-w-3xl flex-col gap-4" style={{ marginInline: 'auto', padding: '2rem 1rem 3rem' }}>
       <h1 className="text-2xl font-bold text-gold">{t('orderCode', { code })}</h1>
       {hotel && <p className="text-muted">{t('hotelFollowUp')}</p>}
-      <a className={`${primary ? gold : outline} self-start`} style={spacing} href={whatsapp} target="_blank" rel="noreferrer">{p('whatsapp')}</a>
+      <WhatsAppLink className={`${primary ? gold : outline} self-start`} style={spacing} href={whatsapp}>{p('whatsapp')}</WhatsAppLink>
       {items.map((item) => {
         const paid = item.status === 'paid' ? Number(item.total) : Number(item.amount_paid);
         const balance = item.status === 'paid' ? 0 : Number(item.balance_due);

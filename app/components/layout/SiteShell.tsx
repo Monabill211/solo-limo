@@ -3,6 +3,7 @@
 // لوحات التحكم لها قوائم خاصة بها.
 
 import { usePathname } from 'next/navigation';
+import FollowButton from './FollowButton';
 
 export default function SiteShell({
   header,
@@ -23,6 +24,7 @@ export default function SiteShell({
       {header}
       <main className="flex-1">{children}</main>
       {footer}
+      <FollowButton key={pathname} booking={pathname === '/booking'} />
     </>
   );
 }

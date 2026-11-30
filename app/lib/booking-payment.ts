@@ -1,3 +1,5 @@
+import { whatsAppUrl } from './site';
+
 ﻿export const paymentOptions = ['full', 'deposit', 'on_arrival'] as const;
 export type PaymentOption = (typeof paymentOptions)[number];
 export type BookingStatus = 'pending' | 'paid' | 'cancelled' | 'deposit_paid' | 'reserved' | 'requested';
@@ -21,7 +23,7 @@ export function remainingAmount(total: number, paid: number) {
 export const bookingSuccessPath = (id: string) => `/booking/success?booking=${encodeURIComponent(id)}`;
 export const orderSuccessPath = (id: string) => `/booking/success?order=${encodeURIComponent(id)}`;
 export const confirmationWhatsApp = (message: string) =>
-  `https://wa.me/201044443195?text=${encodeURIComponent(message)}`;
+  whatsAppUrl(message);
 
 export type PendingCardBooking = {
   orderId: string;

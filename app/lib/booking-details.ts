@@ -12,6 +12,11 @@ export const isTripType = (value: unknown): value is TripType => tripTypes.some(
 export const visaStatuses = ['has_visa', 'needs_visa_on_arrival', 'not_required', 'not_sure'] as const;
 export const roomTypes = ['single', 'double', 'twin', 'triple', 'suite', 'other'] as const;
 export const catalogTables = { car: 'cars', apartment: 'apartments', airport: 'airport_services' } as const;
+export const bookingItemColumns = {
+  car: 'car_id',
+  apartment: 'apartment_id',
+  airport: 'airport_service_id',
+} as const;
 
 export function isBookingType(value: unknown): value is BookingType {
   return bookingTypes.some((type) => type === value);

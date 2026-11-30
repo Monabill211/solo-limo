@@ -10,11 +10,13 @@ export default function RangeCalendar({
   busy,
   start,
   end,
+  single = false,
   onChange,
 }: {
   busy: Busy[];
   start: string | null;
   end: string | null;
+  single?: boolean;
   onChange: (start: string | null, end: string | null) => void;
 }) {
   const t = useTranslations('Booking');
@@ -31,7 +33,7 @@ export default function RangeCalendar({
     return true;
   };
 
-  const selectingEnd = !!start && !end;
+  const selectingEnd = !single && !!start && !end;
 
   const isDisabled = (iso: string) => {
     if (selectingEnd && iso > start!) return !rangeFree(start!, iso);
@@ -108,6 +110,7 @@ export default function RangeCalendar({
             <button
               key={iso}
               type="button"
+              aria-pressed={isStart || isEnd}
               disabled={disabled}
               onClick={() => pick(iso)}
               className={`flex aspect-square items-center justify-center rounded-lg text-sm font-bold transition ${

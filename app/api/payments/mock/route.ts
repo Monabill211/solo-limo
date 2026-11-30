@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   const db = serviceClient();
   const { data, error } = await db.from('bookings')
     .select('id,total,payment_option,status,payments(provider)')
-    .neq('booking_type', 'hotel')
+    .eq('source', 'website').neq('booking_type', 'hotel')
     .eq('user_id', user.id).or(`order_id.eq.${id},and(id.eq.${id},order_id.is.null)`);
   if (error) return fail('payment_failed', 500);
   if (!data.length) return fail('not_found', 404);

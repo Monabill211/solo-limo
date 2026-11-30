@@ -1,8 +1,8 @@
 import { useTranslations } from 'next-intl';
+import { SocialIconLinks, WhatsAppLink } from './SocialLinks';
 import Link from 'next/link';
 
 const PHONE = '+201044443195';
-const WHATSAPP_URL = 'https://wa.me/201044443195';
 
 const linkClass =
   'text-muted transition hover:translate-x-1 hover:text-gold-light rtl:hover:-translate-x-1';
@@ -44,9 +44,12 @@ export default function Footer() {
         <div className="flex flex-col gap-2.5">
           <h4 className="text-gold" style={{ marginBlockEnd: '0.4rem' }}>{t('contact')}</h4>
           <a href={`tel:${PHONE}`} dir="ltr" className={linkClass}>{PHONE}</a>
-          <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className={linkClass}>
+          <WhatsAppLink className={linkClass}>
             {t('whatsapp')}
-          </a>
+          </WhatsAppLink>
+          <div className="flex flex-wrap gap-2">
+            <SocialIconLinks className="grid h-11 w-11 place-items-center rounded-full border border-line text-gold transition hover:border-gold hover:bg-gold hover:text-navy" />
+          </div>
         </div>
       </div>
 
@@ -62,9 +65,7 @@ export default function Footer() {
         className="w-full max-w-6xl border-t border-line text-center text-sm text-muted"
         style={{ marginInline: 'auto', marginBlockStart: '2.5rem', paddingBlock: '1.2rem', paddingInline: '1rem' }}
       >
-        {t('developedBy')} <a href="https://wa.me/201021219588" target="_blank" rel="noreferrer" className="bg-gold text-navy rounded-2xl font-bold" style={{ padding: '5px' }}>
-          MoSalah
-        </a>
+        {t('developedBy')} <span className="font-bold text-gold">MoSalah</span>
       </div>
     </footer>
   );
