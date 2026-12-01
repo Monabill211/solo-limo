@@ -130,7 +130,8 @@ export default function Header() {
           </nav>
 
           <CairoStatus />
-          <a href={`tel:${PHONE}`} dir="ltr" className="shrink-0 text-xs font-bold text-gold sm:text-base md:text-lg">
+          <a href={`tel
+            :${PHONE}`} dir="ltr" className="shrink-0 text-xs font-bold text-gold sm:text-base md:text-lg">
             {PHONE}
           </a>
         </div>
@@ -201,7 +202,7 @@ export default function Header() {
 
       {/* ---------- الجزء اللي تحت ---------- */}
       <div
-        className="border-b border-line bg-navy-light/90 "
+        className="border-b border-line bg-navy-light/90 backdrop-blur-md"
         style={{ paddingBlock: '0.6rem' }}
       >
         <div

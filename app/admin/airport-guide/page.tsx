@@ -69,13 +69,13 @@ const STATUS_STYLE: Record<Status, string> = {
   cancelled: 'border-red-500/40 bg-red-500/10 text-red-300',
 };
 const PAY_LABEL: Record<string, string> = {
-  success: 'Ù†Ø¬Ø­Øª',
-  pending: 'Ù…Ø¹Ù„Ù‘Ù‚Ø©',
-  failed: 'ÙØ´Ù„Øª',
-  refunded: 'Ù…Ø³ØªØ±Ø¯Ø©',
+  success: 'نجحت',
+  pending: 'معلّقة',
+  failed: 'فشلت',
+  refunded: 'مستردة',
 };
 
-const KIND_LABEL: Record<Kind, string> = { car: 'Ø³ÙŠØ§Ø±Ø©', apartment: 'Ø´Ù‚Ø©', airport: 'Ø®Ø¯Ù…Ø© Ù…Ø·Ø§Ø±', hotel: Order.hotel };
+const KIND_LABEL: Record<Kind, string> = { car: 'سيارة', apartment: 'شقة', airport: 'خدمة مطار', hotel: Order.hotel };
 
 const one = <T,>(x: T | T[] | null | undefined): T | null =>
   Array.isArray(x) ? (x[0] ?? null) : (x ?? null);
@@ -92,7 +92,7 @@ function waNumber(phone: string | null) {
 }
 
 const durationText = (b: Booking) =>
-  b.booking_type === 'car' ? `${num(b.days)} Ø£ÙŠØ§Ù…` : b.booking_type === 'apartment' ? `${num(b.days)} Ù„ÙŠØ§Ù„ÙŠ` : '';
+  b.booking_type === 'car' ? `${num(b.days)} أيام` : b.booking_type === 'apartment' ? `${num(b.days)} ليالي` : '';
 
 type StatusFilter = 'all' | Status;
 type TypeFilter = 'all' | Kind;
@@ -125,7 +125,7 @@ export default function AdminBookingsPage() {
       .order('created_at', { ascending: false });
 
     if (err) {
-      setError('Ù…Ù‚Ø¯Ø±Ù†Ø§Ø´ Ù†Ø­Ù…Ù‘Ù„ Ø§Ù„Ø­Ø¬ÙˆØ²Ø§Øª: ' + err.message);
+      setError('مقدرناش نحمّل الحجوزات: ' + err.message);
       setItems([]);
     } else {
       setItems(
@@ -157,10 +157,10 @@ export default function AdminBookingsPage() {
               one<any>(b.cars)?.name_ar ??
               one<any>(b.apartments)?.name_ar ??
               one<any>(b.airport_services)?.name_ar ??
-              'â€”',
+              '—',
             discount_code: one<any>(b.discount_codes)?.code ?? null,
             extras: ((b.booking_extras ?? []) as any[]).map((x) => ({
-              name: one<any>(x.extras)?.name_ar ?? 'â€”',
+              name: one<any>(x.extras)?.name_ar ?? '—',
               quantity: x.quantity,
               unit_price: Number(x.unit_price),
             })),
@@ -198,9 +198,9 @@ export default function AdminBookingsPage() {
     if (err) {
       const msg =
         err.code === '23P01'
-          ? 'Ù…ÙŠÙ†ÙØ¹Ø´ ØªØ±Ø¬Ù‘Ø¹ Ø§Ù„Ø­Ø¬Ø² Ø¯Ù‡ØŒ Ø§Ù„ØªÙˆØ§Ø±ÙŠØ® Ø¯ÙŠ Ø§ØªØ­Ø¬Ø²Øª Ù„Ø­Ø¬Ø² ØªØ§Ù†ÙŠ.'
+          ? 'مينفعش ترجّع الحجز ده، التواريخ دي اتحجزت لحجز تاني.'
           : err.code === '42501'
-            ? 'Ø§Ù„Ø­Ø³Ø§Ø¨ Ø¯Ù‡ Ù…Ù„ÙˆØ´ ØµÙ„Ø§Ø­ÙŠØ© Ø§Ù„ØªØ¹Ø¯ÙŠÙ„.'
+            ? 'الحساب ده ملوش صلاحية التعديل.'
             : err.message;
       setActionError(msg);
       showToast(err.message);
@@ -208,7 +208,7 @@ export default function AdminBookingsPage() {
       setItems((p) => p.map((x) => (x.id === b.id ? { ...x, status: next } : x)));
       setConfirm(null);
       showToast(
-        next === 'paid' ? 'ØªÙ… ØªØ£ÙƒÙŠØ¯ Ø§Ù„Ø¯ÙØ¹ âœ“' : next === 'cancelled' ? 'ØªÙ… Ø¥Ù„ØºØ§Ø¡ Ø§Ù„Ø­Ø¬Ø²' : 'Ø±Ø¬Ø¹ Ø§Ù„Ø­Ø¬Ø² Ù…Ø¹Ù„Ù‘Ù‚'
+        next === 'paid' ? 'تم تأكيد الدفع ✓' : next === 'cancelled' ? 'تم إلغاء الحجز' : 'رجع الحجز معلّق'
       );
     }
     setBusyId(null);
@@ -226,7 +226,7 @@ export default function AdminBookingsPage() {
       setItems((p) => p.filter((x) => x.id !== b.id));
       setSelectedId(null);
       setConfirm(null);
-      showToast('ØªÙ… Ø­Ø°Ù Ø§Ù„Ø­Ø¬Ø²');
+      showToast('تم حذف الحجز');
     }
     setBusyId(null);
   }
@@ -279,13 +279,13 @@ export default function AdminBookingsPage() {
       <>
         <p className="text-sm text-white">{dateAr(b.start_date)}</p>
         <p dir="ltr" className="text-start text-xs text-muted">
-          {formatTime12(b.service_time, 'ar') || 'â€”'} Â· {b.flight_number || 'â€”'}
+          {formatTime12(b.service_time, 'ar') || '—'} · {b.flight_number || '—'}
         </p>
       </>
     ) : (
       <>
         <p className="text-sm text-white">
-          {dateAr(b.start_date)} â† {dateAr(b.end_date)}
+          {dateAr(b.start_date)} ← {dateAr(b.end_date)}
         </p>
         <p className="text-xs text-muted">{durationText(b)}</p>
       </>
@@ -299,7 +299,7 @@ export default function AdminBookingsPage() {
         style={{ padding: '0.4rem 0.95rem' }}
         className="rounded-lg border border-gold/50 text-sm font-bold text-gold transition hover:bg-gold hover:text-navy"
       >
-        Ø§Ù„ØªÙØ§ØµÙŠÙ„
+        التفاصيل
       </button>
       {!b.order_id && b.status === 'pending' && (
         <button
@@ -309,7 +309,7 @@ export default function AdminBookingsPage() {
           style={{ padding: '0.4rem 0.95rem' }}
           className="rounded-lg border border-emerald-500/50 text-sm font-bold text-emerald-300 transition hover:bg-emerald-500 hover:text-white disabled:opacity-50"
         >
-          ØªØ£ÙƒÙŠØ¯ Ø§Ù„Ø¯ÙØ¹
+          تأكيد الدفع
         </button>
       )}
     </div>
@@ -318,12 +318,12 @@ export default function AdminBookingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <AirportServices />
-      {/* ---------- Ø§Ù„Ø¹Ù†ÙˆØ§Ù† ---------- */}
+      {/* ---------- العنوان ---------- */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-extrabold text-white md:text-3xl">Ø§Ù„Ø­Ø¬ÙˆØ²Ø§Øª</h2>
+          <h2 className="text-2xl font-extrabold text-white md:text-3xl">الحجوزات</h2>
           <p className="text-muted" style={{ marginBlockStart: '0.25rem' }}>
-            ØªØ§Ø¨Ø¹ Ø­Ø¬ÙˆØ²Ø§Øª Ø§Ù„Ø³ÙŠØ§Ø±Ø§Øª ÙˆØ§Ù„Ø´Ù‚Ù‚ ÙˆØ®Ø¯Ù…Ø§Øª Ø§Ù„Ù…Ø·Ø§Ø±ØŒ Ø£ÙƒÙ‘Ø¯ Ø§Ù„Ø¯ÙØ¹ØŒ ÙˆØ´ÙˆÙ Ø§Ù„Ø£Ø±Ø¨Ø§Ø­.
+            تابع حجوزات السيارات والشقق وخدمات المطار، أكّد الدفع، وشوف الأرباح.
           </p>
         </div>
 
@@ -334,17 +334,17 @@ export default function AdminBookingsPage() {
           style={{ padding: '0.65rem 1.3rem' }}
           className="rounded-xl border border-gold/50 font-bold text-gold transition hover:bg-gold hover:text-navy disabled:opacity-50"
         >
-          {loading ? 'Ø¬Ø§Ø±ÙŠ Ø§Ù„ØªØ­Ø¯ÙŠØ«...' : 'â†» ØªØ­Ø¯ÙŠØ«'}
+          {loading ? 'جاري التحديث...' : '↻ تحديث'}
         </button>
       </div>
 
-      {/* ---------- Ø§Ù„Ø¥Ø­ØµØ§Ø¦ÙŠØ§Øª ---------- */}
+      {/* ---------- الإحصائيات ---------- */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          ['ÙƒÙ„ Ø§Ù„Ø­Ø¬ÙˆØ²Ø§Øª', num(counts.all), 'text-white'],
-          ['Ù…Ø¹Ù„Ù‘Ù‚Ø© (Ù…Ø­ØªØ§Ø¬Ø© Ø¯ÙØ¹)', num(counts.pending), 'text-amber-300'],
-          ['Ø¥ÙŠØ±Ø§Ø¯Ø§Øª Ø§Ù„Ù…Ø¯ÙÙˆØ¹', money(stats.revenue), 'text-gold-light'],
-          ['ØµØ§ÙÙŠ Ø§Ù„Ø±Ø¨Ø­', money(stats.profit), stats.profit >= 0 ? 'text-emerald-300' : 'text-red-300'],
+          ['كل الحجوزات', num(counts.all), 'text-white'],
+          ['معلّقة (محتاجة دفع)', num(counts.pending), 'text-amber-300'],
+          ['إيرادات المدفوع', money(stats.revenue), 'text-gold-light'],
+          ['صافي الربح', money(stats.profit), stats.profit >= 0 ? 'text-emerald-300' : 'text-red-300'],
         ].map(([label, value, color]) => (
           <div
             key={label}
@@ -359,13 +359,13 @@ export default function AdminBookingsPage() {
         ))}
       </div>
 
-      {/* ---------- Ø§Ù„Ø¨Ø­Ø« ÙˆØ§Ù„ÙÙ„Ø§ØªØ± ---------- */}
+      {/* ---------- البحث والفلاتر ---------- */}
       <div className="flex flex-col gap-3">
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Ø§Ø¨Ø­Ø« Ø¨Ø±Ù‚Ù… Ø§Ù„Ø­Ø¬Ø² Ø£Ùˆ Ø§Ø³Ù… Ø§Ù„Ø¹Ù…ÙŠÙ„ Ø£Ùˆ Ø§Ù„ØªÙ„ÙŠÙÙˆÙ† Ø£Ùˆ Ø§Ù„Ø®Ø¯Ù…Ø© Ø£Ùˆ Ø±Ù‚Ù… Ø§Ù„Ø±Ø­Ù„Ø©..."
+          placeholder="ابحث برقم الحجز أو اسم العميل أو التليفون أو الخدمة أو رقم الرحلة..."
           style={{ padding: '0.75rem 1rem' }}
           className="w-full rounded-xl border border-line bg-navy-light text-white placeholder:text-muted/60 focus:border-gold focus:outline-none lg:max-w-2xl"
         />
@@ -373,13 +373,13 @@ export default function AdminBookingsPage() {
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
-              ['all', 'Ø§Ù„ÙƒÙ„'],
-              ['pending', 'Ù…Ø¹Ù„Ù‘Ù‚'],
-              ['paid', 'Ù…Ø¯ÙÙˆØ¹'],
+              ['all', 'الكل'],
+              ['pending', 'معلّق'],
+              ['paid', 'مدفوع'],
               ['deposit_paid', STATUS_LABEL.deposit_paid],
               ['reserved', STATUS_LABEL.reserved],
               ['requested', STATUS_LABEL.requested],
-              ['cancelled', 'Ù…Ù„ØºÙŠ'],
+              ['cancelled', 'ملغي'],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -401,10 +401,10 @@ export default function AdminBookingsPage() {
 
           {(
             [
-              ['all', 'ÙƒÙ„ Ø§Ù„Ø£Ù†ÙˆØ§Ø¹'],
-              ['car', 'Ø³ÙŠØ§Ø±Ø§Øª'],
-              ['apartment', 'Ø´Ù‚Ù‚'],
-              ['airport', 'Ù…Ø·Ø§Ø±'],
+              ['all', 'كل الأنواع'],
+              ['car', 'سيارات'],
+              ['apartment', 'شقق'],
+              ['airport', 'مطار'],
               ['hotel', Order.hotel],
             ] as const
           ).map(([k, label]) => (
@@ -435,7 +435,7 @@ export default function AdminBookingsPage() {
         </p>
       )}
 
-      {/* ---------- Ø§Ù„Ù‚Ø§Ø¦Ù…Ø© ---------- */}
+      {/* ---------- القائمة ---------- */}
       {loading && items.length === 0 ? (
         <div className="flex flex-col gap-3">
           {[0, 1, 2, 3].map((i) => (
@@ -448,20 +448,20 @@ export default function AdminBookingsPage() {
           style={{ padding: '3.5rem 1.5rem' }}
         >
           <p className="text-xl font-bold text-white">
-            {items.length === 0 ? 'Ù„Ø³Ù‡ Ù…ÙÙŠØ´ Ø­Ø¬ÙˆØ²Ø§Øª' : 'Ù…ÙÙŠØ´ Ù†ØªØ§Ø¦Ø¬ Ù„Ù„Ø¨Ø­Ø«'}
+            {items.length === 0 ? 'لسه مفيش حجوزات' : 'مفيش نتائج للبحث'}
           </p>
           <p className="text-muted">
-            {items.length === 0 ? 'Ø§Ù„Ø­Ø¬ÙˆØ²Ø§Øª Ø¨ØªØ¸Ù‡Ø± Ù‡Ù†Ø§ Ø£ÙˆÙ„ Ù…Ø§ Ø§Ù„Ø¹Ù…Ù„Ø§Ø¡ ÙŠØ­Ø¬Ø²ÙˆØ§.' : 'Ø¬Ø±Ù‘Ø¨ ÙƒÙ„Ù…Ø© ØªØ§Ù†ÙŠØ© Ø£Ùˆ ØºÙŠÙ‘Ø± Ø§Ù„ÙÙ„ØªØ±.'}
+            {items.length === 0 ? 'الحجوزات بتظهر هنا أول ما العملاء يحجزوا.' : 'جرّب كلمة تانية أو غيّر الفلتر.'}
           </p>
         </div>
       ) : (
         <>
-          {/* Ø¬Ø¯ÙˆÙ„ Ù„Ù„Ø´Ø§Ø´Ø§Øª Ø§Ù„ÙƒØ¨ÙŠØ±Ø© */}
+          {/* جدول للشاشات الكبيرة */}
           <div className="hidden overflow-hidden rounded-3xl border border-line bg-navy-light lg:block">
             <table className="w-full text-start">
               <thead>
                 <tr className="border-b border-line bg-navy/40 text-sm text-muted">
-                  {['Ø±Ù‚Ù… Ø§Ù„Ø­Ø¬Ø²', 'Ø§Ù„Ø¹Ù…ÙŠÙ„', 'Ø§Ù„Ø®Ø¯Ù…Ø©', 'Ø§Ù„Ù…ÙˆØ¹Ø¯', 'Ø§Ù„Ø¥Ø¬Ù…Ø§Ù„ÙŠ', 'Ø§Ù„Ø­Ø§Ù„Ø©', ''].map((h, i) => (
+                  {['رقم الحجز', 'العميل', 'الخدمة', 'الموعد', 'الإجمالي', 'الحالة', ''].map((h, i) => (
                     <th key={i} className="text-start font-bold" style={{ padding: '0.9rem 1rem' }}>
                       {h}
                     </th>
@@ -478,9 +478,9 @@ export default function AdminBookingsPage() {
                       <p className="text-xs text-muted">{dateTimeAr(b.created_at)}</p>
                     </td>
                     <td style={{ padding: '0.9rem 1rem' }}>
-                      <p className="font-bold text-white">{b.customer_name || 'â€”'}</p>
+                      <p className="font-bold text-white">{b.customer_name || '—'}</p>
                       <p dir="ltr" className="text-start text-xs text-muted">
-                        {b.customer_phone || 'â€”'}
+                        {b.customer_phone || '—'}
                       </p>
                     </td>
                     <td style={{ padding: '0.9rem 1rem' }}>
@@ -493,7 +493,7 @@ export default function AdminBookingsPage() {
                     </td>
                     <td style={{ padding: '0.9rem 1rem' }}>
                       <p className="font-bold text-white">{money(b.total, b.currency)}</p>
-                      {b.currency === 'USD' && <p className="text-xs text-muted">â‰ˆ {money(b.total_egp)}</p>}
+                      {b.currency === 'USD' && <p className="text-xs text-muted">≈ {money(b.total_egp)}</p>}
                     </td>
                     <td style={{ padding: '0.9rem 1rem' }}>
                       {renderBadge({ s: b.status })}
@@ -507,7 +507,7 @@ export default function AdminBookingsPage() {
             </table>
           </div>
 
-          {/* ÙƒØ±ÙˆØª Ù„Ù„Ù…ÙˆØ¨Ø§ÙŠÙ„ ÙˆØ§Ù„ØªØ§Ø¨Ù„Øª */}
+          {/* كروت للموبايل والتابلت */}
           <div className="grid gap-4 sm:grid-cols-2 lg:hidden">
             {list.map((b) => (
               <div
@@ -523,9 +523,9 @@ export default function AdminBookingsPage() {
                 </div>
 
                 <div>
-                  <p className="font-bold text-white">{b.customer_name || 'â€”'}</p>
+                  <p className="font-bold text-white">{b.customer_name || '—'}</p>
                   <p dir="ltr" className="text-start text-xs text-muted">
-                    {b.customer_phone || 'â€”'}
+                    {b.customer_phone || '—'}
                   </p>
                 </div>
 
@@ -547,7 +547,7 @@ export default function AdminBookingsPage() {
         </>
       )}
 
-      {/* ---------- ØªÙØ§ØµÙŠÙ„ Ø§Ù„Ø­Ø¬Ø² ---------- */}
+      {/* ---------- تفاصيل الحجز ---------- */}
       {selected && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
           <div onClick={() => setSelectedId(null)} className="absolute inset-0 bg-black/75 " />
@@ -559,7 +559,7 @@ export default function AdminBookingsPage() {
             >
               <div className="flex flex-wrap items-center gap-3">
                 <h2 className="text-lg font-extrabold text-white">
-                  Ø­Ø¬Ø²{' '}
+                  حجز{' '}
                   <span dir="ltr" className="text-gold-light">
                     {ref(selected.id)}
                   </span>
@@ -569,15 +569,15 @@ export default function AdminBookingsPage() {
               <button
                 type="button"
                 onClick={() => setSelectedId(null)}
-                aria-label="Ø¥ØºÙ„Ø§Ù‚"
+                aria-label="إغلاق"
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-line text-muted transition hover:border-gold hover:text-gold-light"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
             <div className="flex flex-col gap-4 overflow-y-auto" style={{ padding: '1.25rem' }}>
-              {/* Ø§Ù„Ø®Ø¯Ù…Ø© ÙˆØ§Ù„Ù…ÙˆØ§Ø¹ÙŠØ¯ */}
+              {/* الخدمة والمواعيد */}
               <section className="rounded-2xl border border-line bg-navy/50" style={{ padding: '1rem 1.1rem' }}>
                 <p className="text-xs text-muted">{KIND_LABEL[selected.booking_type]}</p>
                 <p className="text-lg font-bold text-white">
@@ -587,10 +587,10 @@ export default function AdminBookingsPage() {
                 {selected.booking_type === 'airport' ? (
                   <div className="grid gap-2 sm:grid-cols-2" style={{ marginBlockStart: '0.8rem' }}>
                     {[
-                      ['Ø§Ù„ØªØ§Ø±ÙŠØ®', dateAr(selected.start_date), false],
-                      ['Ø§Ù„ÙˆÙ‚Øª', formatTime12(selected.service_time, 'ar') || 'â€”', true],
-                      ['Ø±Ù‚Ù… Ø§Ù„Ø±Ø­Ù„Ø©', selected.flight_number || 'â€”', true],
-                      ['Ø¹Ø¯Ø¯ Ø§Ù„Ø£ÙØ±Ø§Ø¯', selected.passengers ? num(selected.passengers) : 'â€”', false],
+                      ['التاريخ', dateAr(selected.start_date), false],
+                      ['الوقت', formatTime12(selected.service_time, 'ar') || '—', true],
+                      ['رقم الرحلة', selected.flight_number || '—', true],
+                      ['عدد الأفراد', selected.passengers ? num(selected.passengers) : '—', false],
                     ].map(([label, value, ltr]) => (
                       <div key={label as string} className="rounded-xl bg-navy" style={{ padding: '0.55rem 0.8rem' }}>
                         <p className="text-xs text-muted">{label}</p>
@@ -603,9 +603,9 @@ export default function AdminBookingsPage() {
                 ) : (
                   <div className="grid gap-2 sm:grid-cols-3" style={{ marginBlockStart: '0.8rem' }}>
                     {[
-                      [selected.booking_type === 'car' ? 'Ø§Ù„Ø§Ø³ØªÙ„Ø§Ù…' : 'Ø§Ù„Ø¯Ø®ÙˆÙ„', dateAr(selected.start_date)],
-                      [selected.booking_type === 'car' ? 'Ø§Ù„ØªØ³Ù„ÙŠÙ…' : 'Ø§Ù„Ø®Ø±ÙˆØ¬', dateAr(selected.end_date)],
-                      ['Ø§Ù„Ù…Ø¯Ø©', durationText(selected)],
+                      [selected.booking_type === 'car' ? 'الاستلام' : 'الدخول', dateAr(selected.start_date)],
+                      [selected.booking_type === 'car' ? 'التسليم' : 'الخروج', dateAr(selected.end_date)],
+                      ['المدة', durationText(selected)],
                     ].map(([label, value]) => (
                       <div key={label} className="rounded-xl bg-navy" style={{ padding: '0.55rem 0.8rem' }}>
                         <p className="text-xs text-muted">{label}</p>
@@ -616,14 +616,14 @@ export default function AdminBookingsPage() {
                 )}
               </section>
 
-              {/* Ø§Ù„Ø¹Ù…ÙŠÙ„ */}
+              {/* العميل */}
               <section className="rounded-2xl border border-line bg-navy/50" style={{ padding: '1rem 1.1rem' }}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs text-muted">Ø§Ù„Ø¹Ù…ÙŠÙ„</p>
-                    <p className="font-bold text-white">{selected.customer_name || 'â€”'}</p>
+                    <p className="text-xs text-muted">العميل</p>
+                    <p className="font-bold text-white">{selected.customer_name || '—'}</p>
                     <p dir="ltr" className="text-start text-sm text-muted">
-                      {selected.customer_phone || 'â€”'}
+                      {selected.customer_phone || '—'}
                     </p>
                   </div>
                   {waNumber(selected.customer_phone) && (
@@ -631,11 +631,11 @@ export default function AdminBookingsPage() {
                       href={whatsAppUrl(undefined, waNumber(selected.customer_phone) ?? undefined)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label="ÙˆØ§ØªØ³Ø§Ø¨"
+                      aria-label="واتساب"
                       style={{ padding: '0.5rem 1.2rem' }}
                       className="rounded-xl bg-[#25d366] text-sm font-bold text-white transition hover:brightness-110"
                     >
-                      ÙˆØ§ØªØ³Ø§Ø¨
+                      واتساب
                     </a>
                   )}
                 </div>
@@ -644,23 +644,23 @@ export default function AdminBookingsPage() {
                     className="rounded-xl bg-navy text-sm leading-7 text-white/85"
                     style={{ padding: '0.7rem 0.9rem', marginBlockStart: '0.8rem' }}
                   >
-                    <span className="text-muted">Ù…Ù„Ø§Ø­Ø¸Ø§Øª: </span>
+                    <span className="text-muted">ملاحظات: </span>
                     {selected.notes}
                   </p>
                 )}
               </section>
 
-              {/* Ø§Ù„Ø­Ø³Ø¨Ø© */}
+              {/* الحسبة */}
               <section className="rounded-2xl border border-line bg-navy/50" style={{ padding: '1rem 1.1rem' }}>
                 <p className="font-bold text-gold" style={{ marginBlockEnd: '0.8rem' }}>
-                  Ø§Ù„Ø­Ø³Ø¨Ø©
+                  الحسبة
                 </p>
                 <div className="flex flex-col gap-2 text-sm">
                   <div className="flex justify-between gap-3">
                     <span className="text-muted">
                       {selected.booking_type === 'airport'
-                        ? 'Ø³Ø¹Ø± Ø§Ù„Ø®Ø¯Ù…Ø©'
-                        : `${money(selected.unit_price, selected.currency)} Ã— ${num(selected.days)}`}
+                        ? 'سعر الخدمة'
+                        : `${money(selected.unit_price, selected.currency)} × ${num(selected.days)}`}
                     </span>
                     <span className="font-bold text-white">
                       {money(selected.unit_price * selected.days, selected.currency)}
@@ -677,7 +677,7 @@ export default function AdminBookingsPage() {
                   {selected.discount_amount > 0 && (
                     <div className="flex justify-between gap-3 text-emerald-300">
                       <span>
-                        Ø®ØµÙ…
+                        خصم
                         {selected.discount_code && (
                           <span dir="ltr" className="font-bold">
                             {' '}
@@ -685,7 +685,7 @@ export default function AdminBookingsPage() {
                           </span>
                         )}
                       </span>
-                      <span className="font-bold">âˆ’ {money(selected.discount_amount, selected.currency)}</span>
+                      <span className="font-bold">− {money(selected.discount_amount, selected.currency)}</span>
                     </div>
                   )}
                 </div>
@@ -694,7 +694,7 @@ export default function AdminBookingsPage() {
                   className="flex items-center justify-between border-t border-line"
                   style={{ marginBlockStart: '0.9rem', paddingBlockStart: '0.9rem' }}
                 >
-                  <span className="font-bold text-white">Ø§Ù„Ø¥Ø¬Ù…Ø§Ù„ÙŠ</span>
+                  <span className="font-bold text-white">الإجمالي</span>
                   <span className="text-xl font-extrabold text-gold-light">
                     {money(selected.total, selected.currency)}
                   </span>
@@ -702,18 +702,18 @@ export default function AdminBookingsPage() {
 
                 {selected.currency === 'USD' && (
                   <p className="text-xs text-muted" style={{ marginBlockStart: '0.4rem' }}>
-                    â‰ˆ {money(selected.total_egp)} (Ø³Ø¹Ø± Ø§Ù„Ø¯ÙˆÙ„Ø§Ø± {num(selected.exchange_rate)} Ø¬Ù†ÙŠÙ‡)
+                    ≈ {money(selected.total_egp)} (سعر الدولار {num(selected.exchange_rate)} جنيه)
                   </p>
                 )}
 
                 {selected.finance && (
                   <div className="grid grid-cols-2 gap-2 text-sm" style={{ marginBlockStart: '0.9rem' }}>
                     <div className="rounded-xl bg-navy" style={{ padding: '0.6rem 0.8rem' }}>
-                      <p className="text-xs text-muted">Ø§Ù„ØªÙƒÙ„ÙØ©</p>
+                      <p className="text-xs text-muted">التكلفة</p>
                       <p className="font-bold text-white">{money(selected.finance.total_cost_egp)}</p>
                     </div>
                     <div className="rounded-xl bg-navy" style={{ padding: '0.6rem 0.8rem' }}>
-                      <p className="text-xs text-muted">Ø§Ù„Ø±Ø¨Ø­</p>
+                      <p className="text-xs text-muted">الربح</p>
                       <p
                         className={`font-bold ${
                           selected.total_egp - selected.finance.total_cost_egp >= 0
@@ -728,13 +728,13 @@ export default function AdminBookingsPage() {
                 )}
               </section>
 
-              {/* Ø§Ù„Ù…Ø¯ÙÙˆØ¹Ø§Øª */}
+              {/* المدفوعات */}
               <section className="rounded-2xl border border-line bg-navy/50" style={{ padding: '1rem 1.1rem' }}>
                 <p className="font-bold text-gold" style={{ marginBlockEnd: '0.7rem' }}>
-                  Ø§Ù„Ù…Ø¯ÙÙˆØ¹Ø§Øª
+                  المدفوعات
                 </p>
                 {selected.payments.length === 0 ? (
-                  <p className="text-sm text-muted">Ù…ÙÙŠØ´ Ø¹Ù…Ù„ÙŠØ§Øª Ø¯ÙØ¹ Ø£ÙˆÙ†Ù„Ø§ÙŠÙ† Ù…Ø³Ø¬Ù‘Ù„Ø© Ø¹Ù„Ù‰ Ø§Ù„Ø­Ø¬Ø² Ø¯Ù‡.</p>
+                  <p className="text-sm text-muted">مفيش عمليات دفع أونلاين مسجّلة على الحجز ده.</p>
                 ) : (
                   <div className="flex flex-col gap-2">
                     {selected.payments.map((p) => (
@@ -744,7 +744,7 @@ export default function AdminBookingsPage() {
                         style={{ padding: '0.6rem 0.8rem' }}
                       >
                         <span className="text-muted">
-                          {p.provider} Â· {dateTimeAr(p.created_at)}
+                          {p.provider} · {dateTimeAr(p.created_at)}
                         </span>
                         <span className="font-bold text-white">
                           {money(p.amount, p.currency === 'USD' ? 'USD' : 'EGP')}{' '}
@@ -765,7 +765,7 @@ export default function AdminBookingsPage() {
                   </div>
                 )}
                 <p className="text-xs text-muted" style={{ marginBlockStart: '0.7rem' }}>
-                  ØªÙ… Ø§Ù„Ø­Ø¬Ø² ÙÙŠ {dateTimeAr(selected.created_at)}
+                  تم الحجز في {dateTimeAr(selected.created_at)}
                 </p>
               </section>
 
@@ -780,14 +780,14 @@ export default function AdminBookingsPage() {
               )}
             </div>
 
-            {/* ----- Ø§Ù„Ø£Ø²Ø±Ø§Ø± ----- */}
+            {/* ----- الأزرار ----- */}
             <div className="border-t border-line" style={{ padding: '1rem 1.25rem' }}>
               {confirm ? (
                 <div className="flex flex-col gap-3">
                   <p className="text-center font-bold text-white">
                     {confirm === 'cancel'
-                      ? 'Ù…ØªØ£ÙƒØ¯ Ø¥Ù†Ùƒ Ø¹Ø§ÙˆØ² ØªÙ„ØºÙŠ Ø§Ù„Ø­Ø¬Ø²ØŸ Ø§Ù„ØªÙˆØ§Ø±ÙŠØ® Ù‡ØªØ±Ø¬Ø¹ Ù…ØªØ§Ø­Ø©.'
-                      : 'Ù‡ÙŠØªØ­Ø°Ù Ø§Ù„Ø­Ø¬Ø² Ù†Ù‡Ø§Ø¦ÙŠØ§Ù‹ ÙˆÙ…ÙŠÙ†ÙØ¹Ø´ ØªØ±Ø¬Ø¹Ù‡. Ù…ØªØ£ÙƒØ¯ØŸ'}
+                      ? 'متأكد إنك عاوز تلغي الحجز؟ التواريخ هترجع متاحة.'
+                      : 'هيتحذف الحجز نهائياً ومينفعش ترجعه. متأكد؟'}
                   </p>
                   <div className="flex gap-3">
                     <button
@@ -797,7 +797,7 @@ export default function AdminBookingsPage() {
                       style={{ padding: '0.65rem 1rem' }}
                       className="flex-1 rounded-xl border border-line font-bold text-muted transition hover:border-gold hover:text-gold-light"
                     >
-                      Ø±Ø¬ÙˆØ¹
+                      رجوع
                     </button>
                     <button
                       type="button"
@@ -808,7 +808,7 @@ export default function AdminBookingsPage() {
                       style={{ padding: '0.65rem 1rem' }}
                       className="flex-1 rounded-xl bg-red-500 font-bold text-white transition hover:bg-red-600 disabled:opacity-60"
                     >
-                      {busyId === selected.id ? 'Ø¬Ø§Ø±ÙŠ Ø§Ù„ØªÙ†ÙÙŠØ°...' : confirm === 'cancel' ? 'Ø£ÙŠÙˆÙ‡ØŒ Ø£Ù„ØºÙŠ' : 'Ø£ÙŠÙˆÙ‡ØŒ Ø§Ø­Ø°Ù'}
+                      {busyId === selected.id ? 'جاري التنفيذ...' : confirm === 'cancel' ? 'أيوه، ألغي' : 'أيوه، احذف'}
                     </button>
                   </div>
                 </div>
@@ -822,7 +822,7 @@ export default function AdminBookingsPage() {
                       style={{ padding: '0.65rem 1.4rem' }}
                       className="rounded-xl bg-gold font-bold text-navy transition   disabled:opacity-60"
                     >
-                      ØªØ£ÙƒÙŠØ¯ Ø§Ù„Ø¯ÙØ¹
+                      تأكيد الدفع
                     </button>
                   )}
 
@@ -834,7 +834,7 @@ export default function AdminBookingsPage() {
                       style={{ padding: '0.65rem 1.4rem' }}
                       className="rounded-xl border border-amber-500/50 font-bold text-amber-300 transition hover:bg-amber-500 hover:text-navy disabled:opacity-60"
                     >
-                      Ø±Ø¬Ù‘Ø¹Ù‡ Ù…Ø¹Ù„Ù‘Ù‚
+                      رجّعه معلّق
                     </button>
                   )}
 
@@ -846,7 +846,7 @@ export default function AdminBookingsPage() {
                       style={{ padding: '0.65rem 1.4rem' }}
                       className="rounded-xl border border-gold/50 font-bold text-gold transition hover:bg-gold hover:text-navy disabled:opacity-60"
                     >
-                      Ø§Ø³ØªØ±Ø¬Ø§Ø¹ Ø§Ù„Ø­Ø¬Ø²
+                      استرجاع الحجز
                     </button>
                   )}
 
@@ -857,7 +857,7 @@ export default function AdminBookingsPage() {
                       style={{ padding: '0.65rem 1.4rem' }}
                       className="rounded-xl border border-red-500/40 font-bold text-red-300 transition hover:bg-red-500 hover:text-white"
                     >
-                      Ø¥Ù„ØºØ§Ø¡ Ø§Ù„Ø­Ø¬Ø²
+                      إلغاء الحجز
                     </button>
                   )}
 
@@ -868,7 +868,7 @@ export default function AdminBookingsPage() {
                       style={{ padding: '0.65rem 1.4rem' }}
                       className="rounded-xl border border-red-500/40 font-bold text-red-300 transition hover:bg-red-500 hover:text-white"
                     >
-                      Ø­Ø°Ù Ù†Ù‡Ø§Ø¦ÙŠ
+                      حذف نهائي
                     </button>
                   )}
                 </div>
@@ -878,7 +878,7 @@ export default function AdminBookingsPage() {
         </div>
       )}
 
-      {/* ---------- Ø±Ø³Ø§Ù„Ø© Ø³Ø±ÙŠØ¹Ø© ---------- */}
+      {/* ---------- رسالة سريعة ---------- */}
       {toast && (
         <div
           role="status"
@@ -891,4 +891,3 @@ export default function AdminBookingsPage() {
     </div>
   );
 }
-
