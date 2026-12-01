@@ -10,6 +10,7 @@ import { tripTypes, type TripType } from '@/app/lib/booking-details';
 import { bookingDetailLines, type BookingSummaryDetails } from '@/app/lib/booking-summary';
 import { round2 } from '@/app/lib/pricing';
 import { AdminBookings as adminText, Booking as bookingText, Order as orderText, Account as accountText, Payment as payment } from '@/messages/ar.json';
+import { formatTime12 } from '@/app/lib/time-format';
 
 type Status = BookingStatus;
 type Kind = BookingType;
@@ -56,7 +57,7 @@ type Booking = {
   payments: { id: string; status: string; amount: number; currency: string; provider: string; created_at: string }[];
 };
 
-const LOC = 'ar-EG';
+const LOC = 'ar-EG-u-nu-latn';
 const num = (n: number) => new Intl.NumberFormat(LOC).format(n);
 const money = (n: number, c: 'EGP' | 'USD' = 'EGP') =>
   new Intl.NumberFormat(c === 'EGP' ? LOC : 'en-US', {
@@ -68,7 +69,7 @@ const money = (n: number, c: 'EGP' | 'USD' = 'EGP') =>
 const dateAr = (iso: string) =>
   new Intl.DateTimeFormat(LOC, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
 const dateTimeAr = (iso: string) =>
-  new Intl.DateTimeFormat(LOC, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(
+  new Intl.DateTimeFormat(LOC, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Cairo' }).format(
     new Date(iso)
   );
 
@@ -572,7 +573,7 @@ export default function AdminBookingsPage() {
       {loading && items.length === 0 ? (
         <div className="flex flex-col gap-3">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-20 animate-pulse rounded-2xl border border-line bg-navy-light" />
+            <div key={i} className="h-20  rounded-2xl border border-line bg-navy-light" />
           ))}
         </div>
       ) : list.length === 0 ? (
@@ -695,7 +696,7 @@ export default function AdminBookingsPage() {
 
       {selected && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
-          <div onClick={() => setSelectedId(null)} className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
+          <div onClick={() => setSelectedId(null)} className="absolute inset-0 bg-black/75 " />
 
           <div className="relative flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-line bg-navy-light shadow-2xl shadow-black/60 sm:rounded-3xl">
             <div
@@ -733,7 +734,7 @@ export default function AdminBookingsPage() {
                 <div className="grid gap-2 sm:grid-cols-3" style={{ marginBlockStart: '0.8rem' }}>
                   {(selected.booking_type === 'airport' ? [
                     [payment.adminServiceDate, dateAr(selected.start_date)],
-                    [payment.adminServiceTime, selected.service_time?.slice(0, 5) ?? '—'],
+                    [payment.adminServiceTime, formatTime12(selected.service_time, 'ar') || '—'],
                     [payment.adminFlight, selected.flight_number ?? '—'],
                   ] : [
                     [selected.booking_type === 'car' ? 'الاستلام' : 'الدخول', dateAr(selected.start_date)],
@@ -989,7 +990,7 @@ export default function AdminBookingsPage() {
                       disabled={busyId === selected.id}
                       onClick={() => collectBalance(selected)}
                       style={{ padding: '0.65rem 1.4rem' }}
-                      className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:shadow-lg hover:shadow-gold/40 disabled:opacity-60"
+                      className="rounded-xl bg-gold font-bold text-navy transition   disabled:opacity-60"
                     >
                       {payment.adminCollect}
                     </button>
@@ -1051,7 +1052,7 @@ export default function AdminBookingsPage() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-xl border border-gold/50 bg-navy-light font-bold text-gold-light shadow-2xl shadow-black/50"
+          className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-xl border border-gold/50 bg-navy-light font-bold text-gold-light "
           style={{ padding: '0.75rem 1.5rem' }}
         >
           {toast}

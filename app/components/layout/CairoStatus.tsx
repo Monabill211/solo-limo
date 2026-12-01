@@ -43,7 +43,8 @@ export default function CairoStatus() {
 
   if (!now) return null;
 
-  const time = new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+  const time = new Intl.DateTimeFormat(locale, { timeZone, hour: 'numeric', minute: '2-digit', hour12: true })
+    .formatToParts(now).map((part) => part.type === 'dayPeriod' && locale !== 'ar-EG-u-nu-latn' ? part.value.toUpperCase() : part.value).join('');
   const date = new Intl.DateTimeFormat(locale, { timeZone, dateStyle: 'full' }).format(now);
   const shortDate = new Intl.DateTimeFormat(locale, { timeZone, day: 'numeric', month: 'numeric' }).format(now);
 

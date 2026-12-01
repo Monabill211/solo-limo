@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { AdminZones as t } from '@/messages/ar.json';
 import { useEffect, useState, type FormEvent } from 'react';

@@ -65,7 +65,7 @@ export default function Footer() {
         className="w-full max-w-6xl border-t border-line text-center text-sm text-muted"
         style={{ marginInline: 'auto', marginBlockStart: '2.5rem', paddingBlock: '1.2rem', paddingInline: '1rem' }}
       >
-        {t('developedBy')} <span className="font-bold text-gold">MoSalah</span>
+        {t('developedBy')} <a href="https://wa.me/201021219588" target="_blank" rel="noopener noreferrer" className="font-bold text-gold">MoSalah</a>
       </div>
     </footer>
   );

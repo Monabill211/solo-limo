@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { whatsAppUrl } from '@/app/lib/site';
 import { WhatsAppLink } from '@/app/components/layout/SocialLinks';
 import Link from 'next/link';
@@ -21,6 +21,7 @@ export default function ItemDetails({ type, row }: { type: Kind; row: CatalogIte
   const isCar = type === 'car';
 
   const [active, setActive] = useState(0);
+  const [viewer, setViewer] = useState(false);
   const backHref = isCar ? '/cars' : '/apartments';
   const backLabel = isCar ? t('backCars') : t('backApartments');
 
@@ -52,13 +53,19 @@ export default function ItemDetails({ type, row }: { type: Kind; row: CatalogIte
         row.max_guests ? { label: t('guestsLabel'), value: t('guests', { n: row.max_guests }) } : null,
       ].filter(Boolean) as { label: string; value: string }[];
 
-  const go = (n: number) => setActive((a) => (a + n + count) % count);
+  const go = useCallback((n: number) => setActive((a) => (a + n + count) % count), [count]);
+  useEffect(() => {
+    if (!viewer) return;
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') setViewer(false); if (event.key === 'ArrowRight') go(1); if (event.key === 'ArrowLeft') go(-1); };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [viewer, go]);
 
   const bookHref = `/booking?type=${type}&id=${row.id}`;
   const waText = `${t('waMessage')} ${name}${isCar ? ` (${t('withDriver')})` : ''}`;
 
   const arrow =
-    'absolute top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-xl text-white backdrop-blur transition hover:bg-gold hover:text-navy';
+    'absolute top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-xl text-white  transition hover:bg-gold hover:text-navy';
 
   return (
     <div className="w-full max-w-6xl" style={{ marginInline: 'auto', padding: '2.5rem 1rem 4rem' }}>
@@ -74,7 +81,7 @@ export default function ItemDetails({ type, row }: { type: Kind; row: CatalogIte
       <div className="grid items-start gap-8 lg:grid-cols-[1.4fr_1fr]">
         {/* ================= المعرض ================= */}
         <div className="flex flex-col gap-3">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-line bg-navy-light">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-line bg-navy-light" onClick={() => count > 0 && setViewer(true)} role={count ? 'button' : undefined} tabIndex={count ? 0 : undefined} onKeyDown={(e) => { if (count && (e.key === 'Enter' || e.key === ' ')) setViewer(true); }}>
             {count > 0 ? (
               <Image
                 key={images[active]}
@@ -84,19 +91,19 @@ export default function ItemDetails({ type, row }: { type: Kind; row: CatalogIte
                 className="animate-[fadeIn_0.4s_ease-out] object-cover"
               />
             ) : (
-              <div aria-hidden="true" className="h-full w-full bg-linear-to-br from-navy-light to-navy" />
+              <div aria-hidden="true" className="h-full w-full bg-navy-light" />
             )}
 
             {count > 1 && (
               <>
-                <button type="button" onClick={() => go(-1)} aria-label={t('prev')} className={`${arrow} start-3`}>
+                <button type="button" onClick={(e) => { e.stopPropagation(); go(-1); }} aria-label={t('prev')} className={`${arrow} start-3`}>
                   <span className="rtl:rotate-180">‹</span>
                 </button>
-                <button type="button" onClick={() => go(1)} aria-label={t('next')} className={`${arrow} end-3`}>
+                <button type="button" onClick={(e) => { e.stopPropagation(); go(1); }} aria-label={t('next')} className={`${arrow} end-3`}>
                   <span className="rtl:rotate-180">›</span>
                 </button>
                 <span
-                  className="absolute bottom-3 end-3 rounded-full bg-black/55 text-xs font-bold text-white backdrop-blur"
+                  className="absolute bottom-3 end-3 rounded-full bg-black/55 text-xs font-bold text-white "
                   style={{ padding: '0.25rem 0.8rem' }}
                 >
                   {active + 1} / {count}
@@ -106,18 +113,18 @@ export default function ItemDetails({ type, row }: { type: Kind; row: CatalogIte
           </div>
 
           {count > 1 && (
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1">
               {images.map((src, i) => (
                 <button
                   key={src}
                   type="button"
                   onClick={() => setActive(i)}
                   aria-label={`${t('photo')} ${i + 1}`}
-                  className={`h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                  className={`h-16 w-24 shrink-0 snap-start overflow-hidden rounded-xl border-2 transition ${
                     i === active ? 'border-gold' : 'border-line opacity-60 hover:opacity-100'
                   }`}
                 >
-                  <img src={src} alt={seo('galleryAlt', { name, number: i + 1 })} className="h-full w-full object-cover" />
+                  <Image src={src} alt={seo('galleryAlt', { name, number: i + 1 })} width={96} height={64} unoptimized className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>
@@ -189,7 +196,7 @@ export default function ItemDetails({ type, row }: { type: Kind; row: CatalogIte
           )}
 
           <div
-            className="rounded-3xl border border-gold/40 bg-linear-to-br from-navy-light to-navy shadow-2xl shadow-black/40"
+            className="rounded-3xl border border-gold/40 bg-navy-light "
             style={{ padding: '1.5rem' }}
           >
             <p className="text-sm text-muted">{t('from')}</p>
@@ -201,7 +208,7 @@ export default function ItemDetails({ type, row }: { type: Kind; row: CatalogIte
             <Link
               href={bookHref}
               style={{ padding: '0.9rem 1.5rem' }}
-              className="block rounded-xl bg-linear-to-br from-gold to-gold-light text-center text-lg font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40"
+              className="block rounded-xl bg-gold text-center text-lg font-bold text-navy transition   "
             >
               {t('bookNow')}
             </Link>
@@ -224,6 +231,13 @@ export default function ItemDetails({ type, row }: { type: Kind; row: CatalogIte
           </div>
         </aside>
       </div>
+
+      {viewer && count > 0 && <div role="dialog" aria-modal="true" aria-label={t('photo')} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95" onClick={() => setViewer(false)}>
+        <button type="button" aria-label={t('close')} onClick={() => setViewer(false)} className="absolute end-4 top-4 rounded-full border border-line bg-navy-light text-white" style={{ padding: '0.75rem' }}>×</button>
+        {count > 1 && <button type="button" aria-label={t('prev')} onClick={(e) => { e.stopPropagation(); go(-1); }} className={`${arrow} start-4`}>‹</button>}
+        <Image src={images[active]} alt={seo('galleryAlt', { name, number: active + 1 })} fill unoptimized sizes="100vw" className="pointer-events-none object-contain" />
+        {count > 1 && <button type="button" aria-label={t('next')} onClick={(e) => { e.stopPropagation(); go(1); }} className={`${arrow} end-4`}>›</button>}
+      </div>}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useRef, useState, type FormEvent } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -20,6 +20,7 @@ export default function MockCardForm({ orderId, successPath, amount_due_now, cur
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [debug, setDebug] = useState<{ message?: string; code?: string; details?: string; hint?: string } | null>(null);
 
   const numberInput = useRef<HTMLInputElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
@@ -59,7 +60,7 @@ export default function MockCardForm({ orderId, successPath, amount_due_now, cur
         body: JSON.stringify({ order_id: order.orderId }),
       });
       if (response.status === 404) throw new Error('payment_unavailable');
-      if (!response.ok) throw new Error((await response.json()).error);
+      if (!response.ok) { const result = await response.json(); setDebug(result.debug ?? null); throw new Error(result.error); }
       window.location.replace(successPath ?? orderSuccessPath(order.orderId));
     } catch (cause) {
       const code = cause instanceof Error ? cause.message : '';
@@ -102,6 +103,7 @@ export default function MockCardForm({ orderId, successPath, amount_due_now, cur
         </label>
       </fieldset>
       {error && <p role="alert" className="text-sm text-gold-light">{error}</p>}
+      {process.env.NODE_ENV !== 'production' && debug && <details className="text-xs text-muted"><summary>Debug details</summary><pre className="whitespace-pre-wrap">{JSON.stringify(debug, null, 2)}</pre></details>}
       {!formId && <button type="submit" disabled={busy} className="rounded-xl bg-gold font-bold text-navy hover:bg-gold-light disabled:opacity-50" style={spacing}>
         {busy ? t('processing') : t('payAmount', { amount: format.number(amount_due_now, { style: 'currency', currency }) })}
       </button>}

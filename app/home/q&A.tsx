@@ -39,7 +39,7 @@ export default function FaqSection() {
                 key={n}
                 className={`overflow-hidden rounded-2xl border bg-navy-light transition-all duration-300 ${
                   isOpen
-                    ? 'border-gold shadow-lg shadow-gold/10'
+                    ? 'border-gold '
                     : 'border-line hover:border-gold/60'
                 }`}
               >
@@ -102,7 +102,7 @@ export default function FaqSection() {
           <p className="text-lg font-bold text-white">{t('stillAsking')}</p>
           <WhatsAppLink
             style={{ padding: '0.6rem 1.8rem' }}
-            className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40"
+            className="rounded-xl bg-gold font-bold text-navy transition   "
           >
             {t('whatsapp')}
           </WhatsAppLink>

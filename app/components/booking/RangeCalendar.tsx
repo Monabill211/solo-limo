@@ -115,7 +115,7 @@ export default function RangeCalendar({
               onClick={() => pick(iso)}
               className={`flex aspect-square items-center justify-center rounded-lg text-sm font-bold transition ${
                 isStart || isEnd
-                  ? 'bg-gold text-navy shadow-md shadow-gold/30'
+                  ? 'bg-gold text-navy '
                   : inRange
                     ? 'bg-gold/20 text-gold-light'
                     : busyDay

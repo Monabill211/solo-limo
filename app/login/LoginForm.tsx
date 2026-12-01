@@ -20,7 +20,7 @@ function strengthScore(p: string) {
 }
 
 const inputClass =
-  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted transition focus:border-gold focus:shadow-lg focus:shadow-gold/10 focus:outline-none';
+  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted transition focus:border-gold   focus:outline-none';
 
 function Field({
   label,
@@ -151,21 +151,21 @@ export default function LoginForm({ signup, nextPath, confirmationFailed, confir
       className="relative isolate flex items-center justify-center overflow-hidden"
       style={{ padding: '3rem 1rem', minHeight: '80vh' }}
     >
-      <span className="pointer-events-none absolute -top-24 -start-24 -z-10 h-96 w-96 animate-pulse rounded-full bg-gold/15 blur-3xl" />
-      <span className="pointer-events-none absolute -bottom-24 -end-24 -z-10 h-80 w-80 animate-pulse rounded-full bg-gold/10 blur-3xl" />
+      
+      
 
-      <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-line bg-navy-light shadow-2xl shadow-black/50 md:grid-cols-[1fr_1.15fr]">
+      <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-line bg-navy-light  md:grid-cols-[1fr_1.15fr]">
         {/* ================= الجانب البصري ================= */}
         <aside
-          className="relative flex flex-col items-center justify-center overflow-hidden border-b border-line bg-linear-to-br from-[#1c2943] to-navy text-center md:border-b-0 md:border-e"
+          className="relative flex flex-col items-center justify-center overflow-hidden border-b border-line bg-navy-light text-center md:border-b-0 md:border-e"
           style={{ padding: '2.5rem 1.75rem' }}
         >
-          <span className="pointer-events-none absolute -top-16 start-1/4 h-52 w-52 rounded-full bg-gold/20 blur-3xl" />
+          
 
           <img
             src="/logo.png"
             alt={brand('name')}
-            className="relative h-24 w-auto drop-shadow-[0_0_24px_rgba(201,162,39,0.5)] md:h-36"
+            className="relative h-24 w-auto  md:h-36"
             style={{ marginBlockEnd: '1rem' }}
           />
 
@@ -202,7 +202,7 @@ export default function LoginForm({ signup, nextPath, confirmationFailed, confir
             style={{ padding: '0.3rem', marginBlockEnd: '1.75rem' }}
           >
             <span
-              className={`absolute inset-y-[0.3rem] w-[calc(50%-0.3rem)] rounded-full bg-linear-to-br from-gold to-gold-light shadow-lg shadow-gold/40 transition-[inset-inline-start] duration-500 ease-[cubic-bezier(0.6,-0.2,0.3,1.3)] ${
+              className={`absolute inset-y-[0.3rem] w-[calc(50%-0.3rem)] rounded-full bg-gold  transition-[inset-inline-start] duration-500 ease-[cubic-bezier(0.6,-0.2,0.3,1.3)] ${
                 isLogin ? 'start-[0.3rem]' : 'start-1/2'
               }`}
             />
@@ -340,7 +340,7 @@ export default function LoginForm({ signup, nextPath, confirmationFailed, confir
               <p
                 key={errorKey}
                 role="alert"
-                className="animate-[shake_0.45s_ease] rounded-xl border border-red-500/40 bg-red-500/10 text-center text-sm text-red-300"
+                className="rounded-xl border border-red-500/40 bg-red-500/10 text-center text-sm text-red-300"
                 style={{ padding: '0.7rem 1rem' }}
               >
                 {error}
@@ -351,7 +351,7 @@ export default function LoginForm({ signup, nextPath, confirmationFailed, confir
               type="submit"
               disabled={loading}
               style={{ padding: '0.9rem 1.5rem' }}
-              className="rounded-xl bg-linear-to-br from-gold to-gold-light text-lg font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+              className="rounded-xl bg-gold text-lg font-bold text-navy transition    disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
             >
               {loading ? t('loading') : isLogin ? t('login') : t('signup')}
             </button>

@@ -51,9 +51,6 @@ style={{ paddingBlock: '4.5rem' }}
       <div
         dir="ltr"
         className="reviews-wrap w-full max-w-full overflow-hidden"        style={{
-          maskImage: 'linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)',
-          WebkitMaskImage:
-            'linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)',
         }}
       >
         <div className="reviews-track flex w-max">

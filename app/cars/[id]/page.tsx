@@ -1,4 +1,4 @@
-﻿import CatalogDetailPage, { catalogMetadata } from '@/app/components/details/CatalogDetailPage';
+import CatalogDetailPage, { catalogMetadata } from '@/app/components/details/CatalogDetailPage';
 
 type Props = { params: Promise<{ id: string }> };
 

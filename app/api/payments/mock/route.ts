@@ -4,7 +4,13 @@ import { bookingIdPattern, isPaymentOption, orderPaymentAmounts } from '@/app/li
 import { settleBooking } from '@/app/lib/settle-booking';
 import { serviceClient } from '@/app/lib/supabase/service';
 
-const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
+const fail = (error: string, status: number, cause?: unknown) => {
+  const detail = cause as { message?: string; code?: string; details?: string; hint?: string } | undefined;
+  if (cause) console.error('Mock payment failed', { error, message: detail?.message, code: detail?.code, details: detail?.details, hint: detail?.hint });
+  return NextResponse.json({ error, ...(process.env.NODE_ENV !== 'production' && cause ? { debug: {
+    message: detail?.message ?? String(cause), code: detail?.code, details: detail?.details, hint: detail?.hint,
+  } } : {}) }, { status });
+};
 
 export async function POST(request: Request) {
   if (process.env.PAYMENT_MODE !== 'mock') return new NextResponse(null, { status: 404 });
@@ -23,7 +29,7 @@ export async function POST(request: Request) {
     .select('id,total,payment_option,status,payments(provider)')
     .eq('source', 'website').neq('booking_type', 'hotel')
     .eq('user_id', user.id).or(`order_id.eq.${id},and(id.eq.${id},order_id.is.null)`);
-  if (error) return fail('payment_failed', 500);
+  if (error) return fail('payment_failed', 500, error);
   if (!data.length) return fail('not_found', 404);
 
   const payable = orderPaymentAmounts(data.flatMap((item) =>
@@ -40,7 +46,7 @@ export async function POST(request: Request) {
   for (const item of payable) {
     if (item.status !== 'pending') continue;
     const result = await settleBooking(db, item.id, 'mock', user.id, item.amount);
-    if (result.error) return fail(result.error, result.status);
+    if (result.error) return fail(result.error, result.status, result.error);
   }
   return NextResponse.json({ ok: true });
 }

@@ -66,9 +66,9 @@ export default function BlogSection({ index = false }: { index?: boolean }) {
             className="group relative flex min-h-[26rem] items-end overflow-hidden rounded-3xl border border-line md:row-span-2"
           >
             <div
-              className="absolute inset-0 bg-linear-to-br from-navy-light to-navy transition duration-700 group-hover:scale-105"
+              className="absolute inset-0 bg-navy-light transition duration-700 group-hover:scale-105"
             />
-            <div className="absolute inset-0 bg-linear-to-t from-navy via-navy/60 to-transparent" />
+            <div className="absolute inset-0 bg-black/60" />
 
             <div className="relative flex flex-col gap-3" style={{ padding: '1.75rem' }}>
               <span
@@ -95,11 +95,11 @@ export default function BlogSection({ index = false }: { index?: boolean }) {
             <Link
               key={p.n}
               href={`/blog/${p.slug}`}
-              className="group flex flex-col overflow-hidden rounded-3xl border border-line bg-navy-light transition duration-300 hover:-translate-y-1.5 hover:border-gold hover:shadow-xl hover:shadow-gold/15 sm:flex-row"
+              className="group flex flex-col overflow-hidden rounded-3xl border border-line bg-navy-light transition duration-300 .5 hover:border-gold   sm:flex-row"
             >
               <div className="relative min-h-44 overflow-hidden sm:w-2/5">
                 <div
-                  className="absolute inset-0 bg-linear-to-br from-navy-light to-navy transition duration-700 group-hover:scale-110"
+                  className="absolute inset-0 bg-navy-light transition duration-700 group-hover:scale-110"
                 />
               </div>
 

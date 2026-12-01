@@ -121,7 +121,7 @@ function conditions(discount: Discount, choices: CatalogChoices) {
 }
 
 const inputClass =
-  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted/60 transition focus:border-gold focus:shadow-lg focus:shadow-gold/10 focus:outline-none';
+  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted/60 transition focus:border-gold   focus:outline-none';
 
 function Field({
   label,
@@ -283,7 +283,7 @@ function DiscountForm({
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
       <div
         onClick={() => !saving && onClose()}
-        className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/75 "
       />
 
       <form
@@ -357,7 +357,7 @@ function DiscountForm({
                   onClick={() => set('type', k)}
                   style={{ padding: '0.6rem 0.5rem' }}
                   className={`rounded-lg font-bold transition ${
-                    f.type === k ? 'bg-gold text-navy shadow-md shadow-gold/30' : 'text-muted hover:text-white'
+                    f.type === k ? 'bg-gold text-navy ' : 'text-muted hover:text-white'
                   }`}
                 >
                   {label}
@@ -599,7 +599,7 @@ function DiscountForm({
             type="submit"
             disabled={saving}
             style={{ padding: '0.75rem 2rem' }}
-            className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:shadow-lg hover:shadow-gold/40 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-xl bg-gold font-bold text-navy transition   disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving ? 'جاري الحفظ...' : isEdit ? 'حفظ التعديلات' : 'إضافة الكود'}
           </button>
@@ -837,7 +837,7 @@ export default function AdminDiscountsPage() {
           type="button"
           onClick={openAdd}
           style={{ padding: '0.75rem 1.5rem' }}
-          className="flex items-center gap-2 rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40"
+          className="flex items-center gap-2 rounded-xl bg-gold font-bold text-navy transition   "
         >
           كود جديد
         </button>
@@ -917,7 +917,7 @@ export default function AdminDiscountsPage() {
       {loading ? (
         <div className="flex flex-col gap-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-20 animate-pulse rounded-2xl border border-line bg-navy-light" />
+            <div key={i} className="h-20  rounded-2xl border border-line bg-navy-light" />
           ))}
         </div>
       ) : list.length === 0 ? (
@@ -936,7 +936,7 @@ export default function AdminDiscountsPage() {
               type="button"
               onClick={openAdd}
               style={{ padding: '0.7rem 1.75rem', marginBlockStart: '0.5rem' }}
-              className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy"
+              className="rounded-xl bg-gold font-bold text-navy"
             >
               كود جديد
             </button>
@@ -1067,7 +1067,7 @@ export default function AdminDiscountsPage() {
         <div className="fixed inset-0 z-[60] flex items-center justify-center" style={{ padding: '1rem' }}>
           <div
             onClick={() => !deleteBusy && setDeleting(null)}
-            className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/75 "
           />
           <div
             className="relative w-full max-w-md rounded-3xl border border-line bg-navy-light text-center shadow-2xl shadow-black/60"
@@ -1121,7 +1121,7 @@ export default function AdminDiscountsPage() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-xl border border-gold/50 bg-navy-light font-bold text-gold-light shadow-2xl shadow-black/50"
+          className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-xl border border-gold/50 bg-navy-light font-bold text-gold-light "
           style={{ padding: '0.75rem 1.5rem' }}
         >
           {toast}

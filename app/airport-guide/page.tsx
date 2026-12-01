@@ -35,6 +35,7 @@ const STEPS = [1, 2, 3, 4] as const;
 
 export default function AirportServicesPage() {
   const t = useTranslations('AirportServices');
+  const order = useTranslations('Order');
   const isAr = useLocale() === 'ar';
   const { currency } = useCurrency();
 
@@ -103,9 +104,9 @@ export default function AirportServicesPage() {
         className="relative isolate overflow-hidden border-b border-line"
         style={{ paddingBlock: '4.5rem 4rem' }}
       >
-        <div className="absolute inset-0 -z-10 bg-linear-to-b from-navy-light to-navy" />
-        <span className="pointer-events-none absolute -top-24 start-1/4 -z-10 h-80 w-80 rounded-full bg-gold/15 blur-3xl" />
-        <span className="pointer-events-none absolute -bottom-24 end-1/4 -z-10 h-72 w-72 rounded-full bg-gold/10 blur-3xl" />
+        <div className="absolute inset-0 -z-10 bg-navy-light" />
+        
+        
 
         <div className="w-full max-w-3xl text-center" style={{ marginInline: 'auto', paddingInline: '1rem' }}>
           <div style={{ marginBlockEnd: '1.25rem' }}>
@@ -117,14 +118,17 @@ export default function AirportServicesPage() {
           <h1 className="text-4xl font-extrabold leading-tight text-white md:text-5xl md:leading-tight" style={{ marginBlockEnd: '1rem' }}>
             {t.rich('title', {
               g: (chunks) => (
-                <span className="bg-linear-to-r from-gold via-gold-light to-gold bg-clip-text text-transparent">
+                <span className="text-gold">
                   {chunks}
                 </span>
               ),
             })}
           </h1>
 
+          <p className="font-semibold text-gold-light" style={{ marginBlockEnd: '0.75rem' }}>{t('subtitle')}</p>
+
           <p className="text-lg leading-9 text-white/75">{t('intro')}</p>
+          <p className="text-sm text-muted" style={{ marginBlockStart: '0.75rem' }}>{order('airportFeeNote')}</p>
         </div>
       </section>
 
@@ -146,7 +150,7 @@ export default function AirportServicesPage() {
           ) : loading ? (
             <div className="grid gap-6 md:grid-cols-3">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-96 animate-pulse rounded-3xl border border-line bg-navy-light" />
+                <div key={i} className="h-96  rounded-3xl border border-line bg-navy-light" />
               ))}
             </div>
           ) : items.length === 0 ? (
@@ -159,12 +163,12 @@ export default function AirportServicesPage() {
               {items.map((s) => (
                 <div
                   key={s.id}
-                  className={`group relative flex flex-col overflow-hidden rounded-3xl border border-t-gold/40 bg-navy-light transition duration-300 md:hover:-translate-y-2 hover:shadow-2xl hover:shadow-gold/15 ${
+                  className={`group relative flex flex-col overflow-hidden rounded-3xl border border-t-gold/40 bg-navy-light transition duration-300 md:   ${
                     s.featured ? 'border-gold' : 'border-line hover:border-gold'
                   }`}
                   style={{ padding: '2rem 1.7rem' }}
                 >
-                  <span className="pointer-events-none absolute -top-16 -end-16 h-44 w-44 rounded-full bg-gold/10 blur-3xl transition duration-500 group-hover:bg-gold/25" />
+                  
 
                   {s.featured && (
                     <span className="absolute end-4 top-4 rounded-full bg-gold text-xs font-bold text-navy" style={{ padding: '0.2rem 0.8rem' }}>
@@ -200,7 +204,7 @@ export default function AirportServicesPage() {
                     <Link
                       href={`/booking?type=airport&id=${s.id}`}
                       style={{ padding: '0.8rem 1.5rem' }}
-                      className="block rounded-xl bg-linear-to-br from-gold to-gold-light text-center font-bold text-navy transition hover:shadow-lg hover:shadow-gold/40"
+                      className="block rounded-xl bg-gold text-center font-bold text-navy transition  "
                     >
                       {t('bookNow')}
                     </Link>
@@ -227,7 +231,7 @@ export default function AirportServicesPage() {
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((n) => (
               <div key={n} className="relative rounded-3xl border border-line bg-navy text-center" style={{ padding: '2.5rem 1.5rem 2rem' }}>
-                <span className="absolute -top-5 start-1/2 flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full bg-linear-to-br from-gold to-gold-light text-lg font-extrabold text-navy shadow-lg shadow-gold/30 rtl:translate-x-1/2">
+                <span className="absolute -top-5 start-1/2 flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full bg-gold text-lg font-extrabold text-navy shadow-lg  rtl:translate-x-1/2">
                   {n}
                 </span>
                 <h3 className="text-lg font-bold text-white" style={{ marginBlockEnd: '0.6rem' }}>
@@ -243,8 +247,8 @@ export default function AirportServicesPage() {
       {/* ---------- محتاج مساعدة ---------- */}
       <section style={{ paddingBlock: '4.5rem' }}>
         <div className="w-full max-w-4xl" style={{ marginInline: 'auto', paddingInline: '1rem' }}>
-          <div className="relative overflow-hidden rounded-3xl border border-gold/40 bg-linear-to-br from-navy-light to-navy text-center shadow-2xl shadow-black/40" style={{ padding: '3rem 1.5rem' }}>
-            <span className="pointer-events-none absolute -top-20 start-1/2 h-60 w-60 -translate-x-1/2 rounded-full bg-gold/20 blur-3xl rtl:translate-x-1/2" />
+          <div className="relative overflow-hidden rounded-3xl border border-gold/40 bg-navy-light text-center " style={{ padding: '3rem 1.5rem' }}>
+            
             <h2 className="relative text-3xl font-extrabold text-white" style={{ marginBlockEnd: '0.8rem' }}>
               {t('ctaTitle')}
             </h2>
@@ -254,7 +258,7 @@ export default function AirportServicesPage() {
             <WhatsAppLink
               href={whatsAppUrl(t('ctaWaMessage'))}
               style={{ padding: '0.85rem 2.2rem' }}
-              className="relative inline-block rounded-xl bg-linear-to-br from-gold to-gold-light text-lg font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40"
+              className="relative inline-block rounded-xl bg-gold text-lg font-bold text-navy transition   "
             >
               {t('ctaWhatsapp')}
             </WhatsAppLink>

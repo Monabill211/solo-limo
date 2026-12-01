@@ -249,7 +249,7 @@ export default function AdminCustomersPage() {
 
   const renderAvatar = ({ c, size = 'h-12 w-12 text-lg' }: { c: Customer; size?: string }) => (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-full bg-linear-to-br from-gold to-gold-light font-extrabold text-navy ${size}`}
+      className={`flex shrink-0 items-center justify-center rounded-full bg-gold font-extrabold text-navy ${size}`}
     >
       {initialOf(c.full_name)}
     </span>
@@ -401,7 +401,7 @@ export default function AdminCustomersPage() {
       {loading ? (
         <div className="flex flex-col gap-3">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-20 animate-pulse rounded-2xl border border-line bg-navy-light" />
+            <div key={i} className="h-20  rounded-2xl border border-line bg-navy-light" />
           ))}
         </div>
       ) : list.length === 0 ? (
@@ -525,7 +525,7 @@ export default function AdminCustomersPage() {
       {/* ---------- تفاصيل العميل ---------- */}
       {selected && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
-          <div onClick={() => setSelected(null)} className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
+          <div onClick={() => setSelected(null)} className="absolute inset-0 bg-black/75 " />
 
           <div className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-line bg-navy-light shadow-2xl shadow-black/60 sm:rounded-3xl">
             <div
@@ -681,7 +681,7 @@ export default function AdminCustomersPage() {
       {/* ---------- تغيير الباسورد ---------- */}
       {resetFor && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center" style={{ padding: '1rem' }}>
-          <div onClick={closeReset} className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
+          <div onClick={closeReset} className="absolute inset-0 bg-black/75 " />
 
           <div
             className="relative w-full max-w-md rounded-3xl border border-line bg-navy-light text-center shadow-2xl shadow-black/60"
@@ -721,7 +721,7 @@ export default function AdminCustomersPage() {
                     onClick={doReset}
                     disabled={resetBusy}
                     style={{ padding: '0.7rem 1rem' }}
-                    className="flex-1 rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy disabled:opacity-60"
+                    className="flex-1 rounded-xl bg-gold font-bold text-navy disabled:opacity-60"
                   >
                     {resetBusy ? 'جاري التغيير...' : 'غيّر الباسورد'}
                   </button>
@@ -778,7 +778,7 @@ export default function AdminCustomersPage() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-xl border border-gold/50 bg-navy-light font-bold text-gold-light shadow-2xl shadow-black/50"
+          className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-xl border border-gold/50 bg-navy-light font-bold text-gold-light "
           style={{ padding: '0.75rem 1.5rem' }}
         >
           {toast}

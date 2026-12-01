@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { createClient } from '../../lib/supabase/client';
 
 const inputClass =
-  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted transition focus:border-gold focus:shadow-lg focus:shadow-gold/10 focus:outline-none';
+  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted transition focus:border-gold   focus:outline-none';
 
 export default function AdminLoginForm({ reason, owner = false }: { reason?: string; owner?: boolean }) {
   const [email, setEmail] = useState('');
@@ -40,21 +40,21 @@ export default function AdminLoginForm({ reason, owner = false }: { reason?: str
       className="relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-navy text-white"
       style={{ padding: '2rem 1rem' }}
     >
-      <span className="pointer-events-none absolute -top-24 -start-24 -z-10 h-96 w-96 rounded-full bg-gold/15 blur-3xl" />
-      <span className="pointer-events-none absolute -bottom-24 -end-24 -z-10 h-80 w-80 rounded-full bg-gold/10 blur-3xl" />
+      
+      
 
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center text-center" style={{ marginBlockEnd: '1.75rem' }}>
           <img
             src="/logo.png"
             alt="سولو ليمو"
-            className="h-28 w-auto drop-shadow-[0_0_24px_rgba(201,162,39,0.45)]"
+            className="h-28 w-auto "
           />
         </div>
 
         <form
           onSubmit={onSubmit}
-          className="flex flex-col gap-5 rounded-3xl border border-line bg-navy-light shadow-2xl shadow-black/40"
+          className="flex flex-col gap-5 rounded-3xl border border-line bg-navy-light "
           style={{ padding: '2rem 1.75rem' }}
         >
           <div className="text-center">
@@ -119,7 +119,7 @@ export default function AdminLoginForm({ reason, owner = false }: { reason?: str
             type="submit"
             disabled={loading}
             style={{ padding: '0.9rem 1.5rem' }}
-            className="rounded-xl bg-linear-to-br from-gold to-gold-light text-lg font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+            className="rounded-xl bg-gold text-lg font-bold text-navy transition    disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
           >
             {loading ? 'جاري الدخول...' : 'تسجيل الدخول'}
           </button>

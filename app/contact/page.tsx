@@ -28,7 +28,7 @@ const badgeClass =
   'inline-block rounded-full border border-gold/40 bg-gold/10 text-sm font-bold text-gold-light';
 
 const inputClass =
-  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted transition focus:border-gold focus:shadow-lg focus:shadow-gold/10 focus:outline-none';
+  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted transition focus:border-gold   focus:outline-none';
 
 export default function ContactPage() {
   const t = useTranslations('ContactPage');
@@ -63,8 +63,8 @@ export default function ContactPage() {
         className="relative isolate overflow-hidden border-b border-line"
         style={{ paddingBlock: '4.5rem 4rem' }}
       >
-        <div className="absolute inset-0 -z-10 bg-linear-to-b from-navy-light to-navy" />
-        <span className="pointer-events-none absolute -top-24 start-1/4 -z-10 h-80 w-80 rounded-full bg-gold/15 blur-3xl" />
+        <div className="absolute inset-0 -z-10 bg-navy-light" />
+        
 
         <div
           className="w-full max-w-3xl text-center"
@@ -80,7 +80,7 @@ export default function ContactPage() {
           >
             {t.rich('title', {
               g: (chunks) => (
-                <span className="bg-linear-to-r from-gold via-gold-light to-gold bg-clip-text text-transparent">
+                <span className="text-gold">
                   {chunks}
                 </span>
               ),
@@ -100,7 +100,7 @@ export default function ContactPage() {
           {/* ----- الجنب: الكروت ----- */}
           <div className="flex flex-col gap-5">
             <WhatsAppLink
-              className="group flex items-center gap-4 rounded-3xl border border-line bg-navy-light transition duration-300 hover:-translate-y-1 hover:border-gold hover:shadow-xl hover:shadow-gold/15"
+              className="group flex items-center gap-4 rounded-3xl border border-line bg-navy-light transition duration-300  hover:border-gold  "
               style={{ padding: '1.5rem' }}
             >
               <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gold/15 text-gold transition group-hover:bg-gold group-hover:text-navy">
@@ -114,7 +114,7 @@ export default function ContactPage() {
 
             <a
               href={`tel:${PHONE}`}
-              className="group flex items-center gap-4 rounded-3xl border border-line bg-navy-light transition duration-300 hover:-translate-y-1 hover:border-gold hover:shadow-xl hover:shadow-gold/15"
+              className="group flex items-center gap-4 rounded-3xl border border-line bg-navy-light transition duration-300  hover:border-gold  "
               style={{ padding: '1.5rem' }}
             >
               <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-gold/40 bg-gold/10 text-gold transition group-hover:bg-gold group-hover:text-navy">
@@ -139,7 +139,7 @@ export default function ContactPage() {
                 {t('followTitle')}
               </p>
               <div className="flex flex-wrap gap-3">
-                <SocialIconLinks className="flex h-12 w-12 items-center justify-center rounded-full border border-line text-gold transition hover:-translate-y-1 hover:border-gold hover:bg-gold hover:text-navy" />
+                <SocialIconLinks className="flex h-12 w-12 items-center justify-center rounded-full border border-line text-gold transition  hover:border-gold hover:bg-gold hover:text-navy" />
               </div>
             </div>
 
@@ -147,7 +147,7 @@ export default function ContactPage() {
               className="flex items-start gap-3 rounded-2xl border border-gold/30 bg-gold/5 text-sm leading-7 text-white/80"
               style={{ padding: '1.1rem 1.25rem' }}
             >
-              <span className="mt-1 h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-[#25d366]" />
+              <span className="mt-1 h-2.5 w-2.5 shrink-0  rounded-full bg-[#25d366]" />
               {t('responseNote')}
             </div>
           </div>
@@ -155,7 +155,7 @@ export default function ContactPage() {
           {/* ----- النموذج ----- */}
           <form
             onSubmit={onSubmit}
-            className="flex flex-col gap-5 rounded-3xl border border-line bg-navy-light shadow-xl shadow-black/30"
+            className="flex flex-col gap-5 rounded-3xl border border-line bg-navy-light "
             style={{ padding: '2rem 1.75rem' }}
           >
             <div>
@@ -204,7 +204,7 @@ export default function ContactPage() {
                     style={{ padding: '0.45rem 1.1rem' }}
                     className={`rounded-full border text-sm font-bold transition ${
                       subject === s
-                        ? 'border-gold bg-gold text-navy shadow-md shadow-gold/30'
+                        ? 'border-gold bg-gold text-navy '
                         : 'border-line text-muted hover:border-gold hover:text-gold-light'
                     }`}
                   >
@@ -230,7 +230,7 @@ export default function ContactPage() {
             <button
               type="submit"
               style={{ padding: '0.9rem 1.5rem' }}
-              className="flex items-center justify-center gap-2 rounded-xl bg-linear-to-br from-gold to-gold-light text-lg font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40"
+              className="flex items-center justify-center gap-2 rounded-xl bg-gold text-lg font-bold text-navy transition   "
             >
               {t('send')}
               <svg
@@ -266,7 +266,7 @@ export default function ContactPage() {
         >
           <Link
             href="/faq"
-            className="group flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-line bg-navy-light transition duration-300 hover:border-gold hover:shadow-xl hover:shadow-gold/10"
+            className="group flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-line bg-navy-light transition duration-300 hover:border-gold  "
             style={{ padding: '1.75rem' }}
           >
             <span className="flex flex-col gap-1">

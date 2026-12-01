@@ -29,8 +29,8 @@ export default function PrivacyPage() {
         className="relative isolate overflow-hidden border-b border-line"
         style={{ paddingBlock: '4.5rem 4rem' }}
       >
-        <div className="absolute inset-0 -z-10 bg-linear-to-b from-navy-light to-navy" />
-        <span className="pointer-events-none absolute -top-24 end-1/4 -z-10 h-80 w-80 rounded-full bg-gold/15 blur-3xl" />
+        <div className="absolute inset-0 -z-10 bg-navy-light" />
+        
 
         <div
           className="w-full max-w-3xl text-center"
@@ -49,7 +49,7 @@ export default function PrivacyPage() {
           >
             {t.rich('title', {
               g: (chunks) => (
-                <span className="bg-linear-to-r from-gold via-gold-light to-gold bg-clip-text text-transparent">
+                <span className="text-gold">
                   {chunks}
                 </span>
               ),
@@ -104,7 +104,7 @@ export default function PrivacyPage() {
                 style={{ padding: '1.9rem 1.75rem' }}
               >
                 <div className="flex items-center gap-3" style={{ marginBlockEnd: '0.9rem' }}>
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-gold to-gold-light font-extrabold text-navy">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold font-extrabold text-navy">
                     {s.n}
                   </span>
                   <h2 className="text-xl font-bold text-white md:text-2xl">{t(`s${s.n}Title`)}</h2>
@@ -127,7 +127,7 @@ export default function PrivacyPage() {
                   <div className="flex flex-wrap gap-3" style={{ marginBlockStart: '1.5rem' }}>
                     <WhatsAppLink
                       style={{ padding: '0.7rem 1.8rem' }}
-                      className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40"
+                      className="rounded-xl bg-gold font-bold text-navy transition   "
                     >
                       {t('contactWhatsapp')}
                     </WhatsAppLink>

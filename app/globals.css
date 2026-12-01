@@ -9,64 +9,11 @@
   --color-line: rgb(201 162 39 / 0.3);
 }
 
-body {
-  background: var(--color-navy);
-  color: #ffffff;
-}
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
-}
-
-.marquee-track {
-  animation: marquee 50s linear infinite;
-}
-
-.marquee-track:hover {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .marquee-track {
-    animation: none;
-  }
-}
-html,
-body {
-  max-width: 100%;
-  overflow-x: clip;
-     align-items: normal;
-}
+body { background: var(--color-navy); color: #ffffff; }
+html, body { max-width: 100%; overflow-x: clip; align-items: normal; }
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: none; }
+  to { opacity: 1; transform: none; }
 }
-
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-8px); }
-  40%, 80% { transform: translateX(8px); }
-}
-@keyframes goldShine {
-  to { background-position: 200% center; }
-}
-
-.brand-title {
-  background: linear-gradient(
-    90deg,
-    var(--color-gold),
-    var(--color-gold-light),
-    #fff3c4,
-    var(--color-gold-light),
-    var(--color-gold)
-  );
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: fadeIn 0.9s ease both, goldShine 4s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .brand-title { animation: none; }
-}
+.brand-title { color: var(--color-gold); animation: fadeIn 0.9s ease both; }
+@media (prefers-reduced-motion: reduce) { .brand-title { animation: none; } }

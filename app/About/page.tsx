@@ -55,9 +55,9 @@ export default function AboutPage() {
         className="relative isolate overflow-hidden border-b border-line"
         style={{ paddingBlock: '5rem 4.5rem' }}
       >
-        <div className="absolute inset-0 -z-10 bg-linear-to-b from-navy-light to-navy" />
-        <span className="pointer-events-none absolute -top-24 start-1/4 -z-10 h-80 w-80 rounded-full bg-gold/15 blur-3xl" />
-        <span className="pointer-events-none absolute -bottom-24 end-1/4 -z-10 h-72 w-72 rounded-full bg-gold/10 blur-3xl" />
+        <div className="absolute inset-0 -z-10 bg-navy-light" />
+        
+        
 
         <div
           className="w-full max-w-4xl text-center"
@@ -73,7 +73,7 @@ export default function AboutPage() {
           >
             {t.rich('title', {
               g: (chunks) => (
-                <span className="bg-linear-to-r from-gold via-gold-light to-gold bg-clip-text text-transparent">
+                <span className="text-gold">
                   {chunks}
                 </span>
               ),
@@ -101,14 +101,14 @@ export default function AboutPage() {
           </div>
 
           <div
-            className="relative flex flex-col  gap-5 overflow-hidden rounded-3xl border border-line bg-linear-to-br from-navy-light to-navy text-center"
+            className="relative flex flex-col  gap-5 overflow-hidden rounded-3xl border border-line bg-navy-light text-center"
             style={{ padding: '3rem 2rem' }}
           >
-            <span className="pointer-events-none absolute -top-16 -end-16 h-52 w-52 rounded-full bg-gold/20 blur-3xl" />
+            
             <img
               src="/logo.png"
               alt={brand('name')}
-              className="relative h-44 w-auto drop-shadow-[0_0_28px_rgba(201,162,39,0.45)]"
+              className="relative h-44 w-auto "
             />
             <p className="relative text-xl font-bold leading-9 text-gold-light">{t('quote')}</p>
           </div>
@@ -124,7 +124,7 @@ export default function AboutPage() {
           {(['mission', 'vision'] as const).map((k) => (
             <div
               key={k}
-              className="rounded-3xl border border-line bg-navy-light transition duration-300 hover:-translate-y-1 hover:border-gold hover:shadow-xl hover:shadow-gold/10"
+              className="rounded-3xl border border-line bg-navy-light transition duration-300  hover:border-gold  "
               style={{ padding: '2.25rem 2rem' }}
             >
               <h3 className="text-2xl font-bold text-white" style={{ marginBlockEnd: '0.7rem' }}>
@@ -157,7 +157,7 @@ export default function AboutPage() {
               <Link
                 key={s.key}
                 href={s.href}
-                className="group flex flex-col gap-3 rounded-3xl border border-line border-t-gold/40 bg-navy transition duration-300 hover:-translate-y-1.5 hover:border-gold hover:shadow-xl hover:shadow-gold/15"
+                className="group flex flex-col gap-3 rounded-3xl border border-line border-t-gold/40 bg-navy transition duration-300 .5 hover:border-gold  "
                 style={{ padding: '2rem 1.75rem' }}
               >
                 <h3 className="text-xl font-bold text-white transition-colors group-hover:text-gold-light">
@@ -234,7 +234,7 @@ export default function AboutPage() {
                 className="relative rounded-3xl border border-line bg-navy text-center"
                 style={{ padding: '2.5rem 1.5rem 2rem' }}
               >
-                <span className="absolute -top-5 start-1/2 flex h-10 w-10 -translate-x-1/2  justify-center rounded-full bg-linear-to-br from-gold to-gold-light text-lg font-extrabold text-navy shadow-lg shadow-gold/30 rtl:translate-x-1/2">
+                <span className="absolute -top-5 start-1/2 flex h-10 w-10 -translate-x-1/2  justify-center rounded-full bg-gold text-lg font-extrabold text-navy shadow-lg  rtl:translate-x-1/2">
                   {n}
                 </span>
                 <h3 className="text-lg font-bold text-white" style={{ marginBlockEnd: '0.6rem' }}>
@@ -254,10 +254,10 @@ export default function AboutPage() {
           style={{ marginInline: 'auto', paddingInline: '1rem' }}
         >
           <div
-            className="relative overflow-hidden rounded-3xl border border-gold/40 bg-linear-to-br from-navy-light to-navy text-center shadow-2xl shadow-black/40"
+            className="relative overflow-hidden rounded-3xl border border-gold/40 bg-navy-light text-center "
             style={{ padding: '3.5rem 1.5rem' }}
           >
-            <span className="pointer-events-none absolute -top-20 start-1/2 h-60 w-60 -translate-x-1/2 rounded-full bg-gold/20 blur-3xl" />
+            
 
             <h2
               className="relative text-3xl font-extrabold text-white md:text-4xl"
@@ -276,13 +276,13 @@ export default function AboutPage() {
               <Link
                 href="/cars"
                 style={{ padding: '0.85rem 2.2rem' }}
-                className="rounded-xl bg-linear-to-br from-gold to-gold-light text-lg font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40"
+                className="rounded-xl bg-gold text-lg font-bold text-navy transition   "
               >
                 {t('ctaBook')}
               </Link>
               <WhatsAppLink
                 style={{ padding: '0.85rem 2.2rem' }}
-                className="rounded-xl border border-white/25 bg-white/10 text-lg font-bold text-white transition hover:-translate-y-0.5 hover:border-[#25d366] hover:bg-[#25d366]"
+                className="rounded-xl border border-white/25 bg-white/10 text-lg font-bold text-white transition  hover:border-[#25d366] hover:bg-[#25d366]"
               >
                 {t('ctaWhatsapp')}
               </WhatsAppLink>

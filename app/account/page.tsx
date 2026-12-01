@@ -13,6 +13,7 @@ import { bookingRoute } from '@/app/lib/booking-summary';
 import { groupBookings } from '@/app/lib/booking-groups';
 import { orderSuccessPath, bookingSuccessPath, confirmationWhatsApp, type BookingStatus, type PaymentOption } from '@/app/lib/booking-payment';
 import { readWebsiteDiscountUsage } from '@/app/lib/website-discount-usage';
+import { formatTime12 } from '@/app/lib/time-format';
 
 
 type Kind = BookingType;
@@ -78,7 +79,7 @@ const STATUS_STYLE: Record<Status, string> = {
 };
 
 const inputClass =
-  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted/60 transition focus:border-gold focus:shadow-lg focus:shadow-gold/10 focus:outline-none disabled:opacity-60';
+  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted/60 transition focus:border-gold   focus:outline-none disabled:opacity-60';
 
 const ref = (id: string) => id.slice(0, 8).toUpperCase();
 
@@ -337,8 +338,8 @@ export default function AccountPage() {
     return (
       <div className="w-full max-w-5xl" style={{ marginInline: 'auto', padding: '3rem 1rem' }}>
         <div className="flex flex-col gap-5">
-          <div className="h-44 animate-pulse rounded-3xl border border-line bg-navy-light" />
-          <div className="h-64 animate-pulse rounded-3xl border border-line bg-navy-light" />
+          <div className="h-44  rounded-3xl border border-line bg-navy-light" />
+          <div className="h-64  rounded-3xl border border-line bg-navy-light" />
         </div>
       </div>
     );
@@ -368,14 +369,14 @@ export default function AccountPage() {
     <div className="w-full max-w-5xl" style={{ marginInline: 'auto', padding: '2.5rem 1rem 4rem' }}>
       {/* ---------- الكارت الرئيسي ---------- */}
       <section
-        className="relative overflow-hidden rounded-3xl border border-gold/40 bg-linear-to-br from-navy-light to-navy shadow-2xl shadow-black/40"
+        className="relative overflow-hidden rounded-3xl border border-gold/40 bg-navy-light "
         style={{ padding: '1.75rem' }}
       >
-        <span className="pointer-events-none absolute -top-20 -end-16 h-60 w-60 rounded-full bg-gold/15 blur-3xl" />
+        
 
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-gold to-gold-light text-2xl font-extrabold text-navy">
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gold text-2xl font-extrabold text-navy">
               {firstName.charAt(0).toUpperCase() || '؟'}
             </span>
             <div className="min-w-0">
@@ -442,7 +443,7 @@ export default function AccountPage() {
         <WhatsAppLink
           href={waCode}
           style={{ padding: '0.85rem 1.8rem' }}
-          className="rounded-xl bg-[#25d366] text-center font-bold text-white transition hover:-translate-y-0.5 hover:brightness-110"
+          className="rounded-xl bg-[#25d366] text-center font-bold text-white transition  hover:brightness-110"
         >
           {t('codeButton')}
         </WhatsAppLink>
@@ -455,7 +456,7 @@ export default function AccountPage() {
         style={{ padding: '0.3rem', marginBlock: '1.75rem' }}
       >
         <span
-          className="absolute inset-y-[0.3rem] rounded-full bg-linear-to-br from-gold to-gold-light shadow-lg shadow-gold/40 transition-[inset-inline-start] duration-500 ease-[cubic-bezier(0.6,-0.2,0.3,1.3)]"
+          className="absolute inset-y-[0.3rem] rounded-full bg-gold  transition-[inset-inline-start] duration-500 ease-[cubic-bezier(0.6,-0.2,0.3,1.3)]"
           style={{
             width: 'calc((100% - 0.6rem) / 3)',
             insetInlineStart: `calc(0.3rem + ${['bookings', 'profile', 'security'].indexOf(tab)} * (100% - 0.6rem) / 3)`,
@@ -495,7 +496,7 @@ export default function AccountPage() {
                   <p className="text-xl font-bold text-white">{t('noBookingsTitle')}</p>
                   <p className="text-muted">{t('noBookingsText')}</p>
                   <div className="flex flex-wrap justify-center gap-3" style={{ marginBlockStart: '0.5rem' }}>
-                    <Link href="/cars" style={{ padding: '0.6rem 1.5rem' }} className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy">
+                    <Link href="/cars" style={{ padding: '0.6rem 1.5rem' }} className="rounded-xl bg-gold font-bold text-navy">
                       {t('browseCars')}
                     </Link>
                     <Link href="/apartments" style={{ padding: '0.6rem 1.5rem' }} className="rounded-xl border border-gold font-bold text-gold transition hover:bg-gold hover:text-navy">
@@ -560,7 +561,7 @@ export default function AccountPage() {
                               <div className="rounded-xl bg-navy" style={{ padding: '0.6rem 0.85rem' }}>
                                 <p className="text-xs text-muted">{t('time')}</p>
                                 <p dir="ltr" className="text-start font-bold text-white">
-                                  {b.service_time?.slice(0, 5) ?? '—'}
+                                  {formatTime12(b.service_time, isAr ? 'ar' : 'en') || '—'}
                                 </p>
                               </div>
                               <div className="rounded-xl bg-navy" style={{ padding: '0.6rem 0.85rem' }}>
@@ -613,9 +614,9 @@ export default function AccountPage() {
                           )}
                           {!b.order_id && b.status === 'reserved' && (
                             <WhatsAppLink
-                              href={confirmationWhatsApp(payment('whatsappMessage', { id: b.id }))}
+                              href={confirmationWhatsApp(`${payment('whatsappMessage', { id: b.id })}${b.booking_type === 'airport' && !/\(CAI\)$/i.test(b.airport_name ?? '') ? `\n${order('airportFeeNote')}` : ''}`)}
                               style={{ padding: '0.6rem 1.5rem' }}
-                              className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:shadow-lg hover:shadow-gold/40"
+                              className="rounded-xl bg-gold font-bold text-navy transition  "
                             >
                               {payment('whatsapp')}
                             </WhatsAppLink>
@@ -735,7 +736,7 @@ export default function AccountPage() {
               type="submit"
               disabled={profileBusy}
               style={{ padding: '0.8rem 2rem' }}
-              className="w-full rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40 disabled:opacity-60 sm:w-auto sm:self-start"
+              className="w-full rounded-xl bg-gold font-bold text-navy transition    disabled:opacity-60 sm:w-auto sm:self-start"
             >
               {profileBusy ? t('saving') : t('save')}
             </button>
@@ -771,7 +772,7 @@ export default function AccountPage() {
               type="submit"
               disabled={pwBusy || !current || !next || !confirm}
               style={{ padding: '0.8rem 2rem' }}
-              className="w-full rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:self-start"
+              className="w-full rounded-xl bg-gold font-bold text-navy transition    disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:self-start"
             >
               {pwBusy ? t('saving') : t('changePassword')}
             </button>

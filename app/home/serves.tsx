@@ -26,7 +26,7 @@ export default function ServiceCards() {
           className="relative isolate flex flex-col justify-between overflow-hidden bg-navy"
 
     style={{ paddingBlock: '4.5rem' ,
-        backgroundImage:"linear-gradient(to top, rgb(11 18 32 / 0.98) 15%, rgb(11 18 32 / 0.7) 55%, rgb(11 18 32 / 0.4))"
+        backgroundColor: 'rgb(11 18 32 / 0.9)'
 
     }}>
       <div
@@ -50,10 +50,10 @@ export default function ServiceCards() {
           {SERVICES.map((s) => (
             <div
               key={s.key}
-              className="group relative flex flex-col overflow-hidden rounded-3xl border border-line border-t-gold/40 bg-navy-light transition duration-300 hover:-translate-y-2 hover:border-gold hover:shadow-2xl hover:shadow-gold/15"
+              className="group relative flex flex-col overflow-hidden rounded-3xl border border-line border-t-gold/40 bg-navy-light transition duration-300  hover:border-gold  "
               style={{ padding: '2.25rem 1.9rem' }}
             >
-              <span className="pointer-events-none absolute -top-16 -end-16 h-44 w-44 rounded-full bg-gold/10 blur-3xl transition duration-500 group-hover:bg-gold/25" />
+              
 
 
               <h3
@@ -79,7 +79,7 @@ export default function ServiceCards() {
               <Link
                 href={s.href}
                 style={{ padding: '0.75rem 1.5rem', marginBlockStart: 'auto' }}
-                className="relative flex items-center justify-center gap-2 rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:shadow-lg hover:shadow-gold/40"
+                className="relative flex items-center justify-center gap-2 rounded-xl bg-gold font-bold text-navy transition  "
               >
                 {t(`${s.key}Button`)}
                 <svg

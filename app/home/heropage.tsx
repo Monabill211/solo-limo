@@ -34,15 +34,14 @@ export default function HeroPage() {
   const seo = useTranslations('Seo');
 
   return (
-    <section className="relative isolate overflow-hidden bg-navy">
+    <section className={`${brand.variable} relative isolate overflow-hidden bg-navy`}>
       {/* ---------- صورة الخلفية ---------- */}
       <Image src="/hero.png" alt={seo('heroAlt')} fill preload sizes="100vw"
         className="-z-20 object-cover object-center" />
 
       {/* ---------- طبقات التغميق عشان الكلام يبان ---------- */}
-      <div className="absolute inset-0 -z-10 bg-linear-to-t from-navy via-navy/55 to-navy/30" />
-      <div className="absolute inset-0 -z-10 bg-linear-to-r from-navy/90 via-navy/45 to-transparent rtl:bg-linear-to-l" />
-      <span className="pointer-events-none absolute -bottom-32 start-1/3 -z-10 h-96 w-96 animate-pulse rounded-full bg-gold/15 blur-3xl" />
+      <div className="absolute inset-0 -z-10 bg-black/50" />
+      
 
       <div
         className="flex w-full max-w-6xl flex-col justify-center"
@@ -73,7 +72,7 @@ export default function HeroPage() {
           >
             {t.rich('title', {
               g: (chunks) => (
-                <span className="bg-linear-to-r from-gold via-gold-light to-gold bg-clip-text text-transparent">
+                <span className="text-gold">
                   {chunks}
                 </span>
               ),
@@ -91,14 +90,14 @@ export default function HeroPage() {
             <Link
               href="/cars"
               style={{ padding: '0.85rem 2.2rem' }}
-              className="rounded-xl bg-linear-to-br from-gold to-gold-light text-lg font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40"
+              className="rounded-xl bg-gold text-lg font-bold text-navy transition   "
             >
               {t('book')}
             </Link>
 
             <WhatsAppLink
               style={{ padding: '0.85rem 2.2rem' }}
-              className="rounded-xl border border-white/25 bg-white/10 text-lg font-bold text-white backdrop-blur transition hover:-translate-y-0.5 hover:border-[#25d366] hover:bg-[#25d366]"
+              className="rounded-xl border border-white/25 bg-white/10 text-lg font-bold text-white  transition  hover:border-[#25d366] hover:bg-[#25d366]"
             >
               {t('whatsapp')}
             </WhatsAppLink>
@@ -115,7 +114,7 @@ export default function HeroPage() {
               key={s.key}
               href={s.href}
               style={{ padding: '1.25rem 1.4rem' }}
-              className="group flex items-center  gap-4 rounded-2xl border border-white/15 bg-black/35 backdrop-blur-md transition duration-300 hover:-translate-y-1.5 hover:border-gold hover:bg-black/50 hover:shadow-xl hover:shadow-gold/20"
+              className="group flex items-center  gap-4 rounded-2xl border border-white/15 bg-black/35  transition duration-300 .5 hover:border-gold hover:bg-black/50  "
             >
 
               <span className="flex flex-col gap-0.5">

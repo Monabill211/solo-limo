@@ -10,6 +10,7 @@ import { createClient } from '@/app/lib/supabase/client';
 import Link from 'next/link';
 import AirportSelect from './AirportSelect';
 import RangeCalendar, { type Busy } from './RangeCalendar';
+import TimeSelect from './TimeSelect';
 
 type Named = { name_ar: string; name_en: string };
 type Priced = { price_egp: number; price_usd: number };
@@ -195,7 +196,7 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
     }
     if (!hotel && !data) return;
     const validated = validateDetails({
-      ...draft, zone_days: zoneDays, type, currency, itemId: id, name: draft.name ?? contact.name, phone: draft.phone ?? contact.phone,
+      ...draft, time: trip ? draft.time ?? '12:00' : draft.time, zone_days: zoneDays, type, currency, itemId: id, name: draft.name ?? contact.name, phone: draft.phone ?? contact.phone,
       passengers: draft.passengers === undefined ? 1 : draft.passengers,
       companions: companions.slice(0, Math.max(0, passengers - 1)),
       bags: draft.bags === undefined && car ? 0 : draft.bags, rooms: draft.rooms === undefined ? 1 : draft.rooms,
@@ -255,6 +256,7 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
           <AirportSelect label={t(arrival ? 'airportPickup' : departure ? 'airportDropoff' : 'airport_name')}
             name={draft.airport_name ?? ''} choice={draft.airport_code}
             onChange={(airport_code, airport_name) => change({ airport_code, airport_name })} />
+          {airport && <p className="text-sm text-muted">{t('airportFeeNote')}</p>}
           {text('flight', t('flight'), 20)}
         </>}
         {airport ? text('start', t('serviceDate'), 10, 'date') : <>
@@ -270,7 +272,7 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
           </dl>}
         </>}
 
-        {trip && text('time', t(airport ? 'serviceTime' : arrival ? 'arrivalTime' : 'pickupTime'), 5, 'time')}
+        {trip && <TimeSelect label={t(airport ? 'serviceTime' : arrival ? 'arrivalTime' : 'pickupTime')} value={draft.time ?? ''} onChange={(time) => change({ time })} />}
         {hotel && <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t('room_type')}>
             <select className={field} style={spacing} value={draft.room_type ?? ''} onChange={(event) => change({ room_type: event.target.value })}>
@@ -295,7 +297,7 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
 
         {trip && <>
           <div className="grid gap-3 sm:grid-cols-2">
-            {text('sign_name', t('sign_name'), 120)}
+            {(airport || arrival) && text('sign_name', t('sign_name'), 120)}
             {count('passengers', t('passengers'), 1, 20)}
             {count('bags', t('bags'), 0, 99)}
           </div>
@@ -326,10 +328,6 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
           </div>}
           <p className="text-sm text-muted">{t('zoneNote')}</p>
           </>}
-          {car && <label className="flex items-center gap-3">
-            <input type="checkbox" className="accent-gold" checked={draft.child_seat ?? false}
-              onChange={(event) => change({ child_seat: event.target.checked })} />{t('childSeatFree')}
-          </label>}
           {Array.from({ length: Math.min(20, passengers) - 1 }, (_, index) =>
             <Field key={index} label={t('companion', { n: index + 2 })}>
               <input className={field} style={spacing} maxLength={80} value={companions[index] ?? ''} onChange={(event) => {

@@ -201,7 +201,7 @@ export default function Header() {
 
       {/* ---------- الجزء اللي تحت ---------- */}
       <div
-        className="border-b border-line bg-navy-light/90 backdrop-blur-md"
+        className="border-b border-line bg-navy-light/90 "
         style={{ paddingBlock: '0.6rem' }}
       >
         <div

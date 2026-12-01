@@ -1,4 +1,4 @@
-﻿import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { bookingDetailLines, type BookingSummaryDetails } from '@/app/lib/booking-summary';
 
 export default function BookingItemDetails({ item }: { item: BookingSummaryDetails }) {

@@ -186,7 +186,7 @@ export default function AdminCarsPage() {
           type="button"
           onClick={openAdd}
           style={{ padding: '0.75rem 1.5rem' }}
-          className="flex items-center gap-2 rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40"
+          className="flex items-center gap-2 rounded-xl bg-gold font-bold text-navy transition   "
         >
           إضافة سيارة
         </button>
@@ -242,7 +242,7 @@ export default function AdminCarsPage() {
       {loading ? (
         <div className="flex flex-col gap-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-24 animate-pulse rounded-2xl border border-line bg-navy-light" />
+            <div key={i} className="h-24  rounded-2xl border border-line bg-navy-light" />
           ))}
         </div>
       ) : list.length === 0 ? (
@@ -261,7 +261,7 @@ export default function AdminCarsPage() {
               type="button"
               onClick={openAdd}
               style={{ padding: '0.7rem 1.75rem', marginBlockStart: '0.5rem' }}
-              className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy"
+              className="rounded-xl bg-gold font-bold text-navy"
             >
               إضافة سيارة
             </button>
@@ -405,7 +405,7 @@ export default function AdminCarsPage() {
         <div className="fixed inset-0 z-[60] flex items-center justify-center" style={{ padding: '1rem' }}>
           <div
             onClick={() => !deleteBusy && setDeleting(null)}
-            className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/75 "
           />
           <div
             className="relative w-full max-w-md rounded-3xl border border-line bg-navy-light text-center shadow-2xl shadow-black/60"
@@ -455,7 +455,7 @@ export default function AdminCarsPage() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-xl border border-gold/50 bg-navy-light font-bold text-gold-light shadow-2xl shadow-black/50"
+          className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-xl border border-gold/50 bg-navy-light font-bold text-gold-light "
           style={{ padding: '0.75rem 1.5rem' }}
         >
           {toast}

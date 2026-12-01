@@ -13,6 +13,7 @@ import BookingDetails, { type CartItem, priceIn, zoneRateIn } from './BookingDet
 import BookingItemDetails from './BookingItemDetails';
 import MockCardForm from './MockCardForm';
 import PaymentOptions from './PaymentOptions';
+import { formatTime12 } from '@/app/lib/time-format';
 
 const storageKey = 'solo-limo-booking-cart-v1';
 const categories = { car: '/cars', apartment: '/apartments', airport: '/airport-guide', hotel: '/booking?type=hotel' };
@@ -43,6 +44,7 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
   const [discount, setDiscount] = useState<Coupon | null>(null);
   const [minimum, setMinimum] = useState(0);
   const [error, setError] = useState('');
+  const [debug, setDebug] = useState<{ message?: string; code?: string; details?: string; hint?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
   const [card, setCard] = useState<PendingCardBooking | null>(null);
@@ -140,6 +142,7 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
       });
       const result = await response.json();
       if (!response.ok) {
+        setDebug(result.debug ?? null);
         setMinimum(result.minimum ?? 0);
         throw new Error(result.error);
       }
@@ -244,7 +247,8 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
                 <h2 className="font-bold">{item.label[locale]}</h2>
                 <strong className="text-gold-light">{item.type === 'hotel' ? t('hotelFollowUp') : fmt(((applied?.lines[index]?.subtotal ?? lines[index].subtotal) - lineDiscounts[index]) / 100)}</strong>
               </div>
-              <p dir="ltr" className="text-start text-sm text-muted">{item.start}{(item.type === 'airport' || (item.type === 'car' && item.trip_type && item.trip_type !== 'daily') ? '' : ` → ${item.end}`) + (item.time ? ` · ${item.time}` : '')}</p>
+              <p dir="ltr" className="text-start text-sm text-muted">{item.start}{(item.type === 'airport' || (item.type === 'car' && item.trip_type && item.trip_type !== 'daily') ? '' : ` → ${item.end}`) + (item.time ? ` · ${formatTime12(item.time, locale)}` : '')}</p>
+              {item.type === 'airport' && <p className="text-sm text-muted">{t('airportFeeNote')}</p>}
               {item.type === 'car' && <p className="text-sm text-gold-light">{b('withDriver')}</p>}
               <BookingItemDetails item={item} />
               {item.type === 'airport' && <button type="button" className="self-start text-gold-light underline" onClick={() => go(1)}>{t('addTransfer')}</button>}
@@ -299,7 +303,7 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
       </section>}
 
       {(step === 4 || (step === 3 && !priced)) && !loggedIn && <Link className={outline} style={spacing} href="/login?next=%2Fbooking">{b('loginBtn')}</Link>}
-      {error && <p role="alert" className="text-gold-light">{errorText(error)}</p>}
+      {error && <><p role="alert" className="text-gold-light">{errorText(error)}</p>{process.env.NODE_ENV !== 'production' && debug && <details className="rounded-lg border border-line text-xs text-muted" style={spacing}><summary>Debug details</summary><pre className="whitespace-pre-wrap">{JSON.stringify(debug, null, 2)}</pre></details>}</>}
       {!card && (
         <footer data-booking-actions className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/40 bg-navy" style={{ padding: '0.7rem 1rem max(0.7rem, env(safe-area-inset-bottom))' }}>
           <strong className="text-gold-light">{b('total')} · {fmt(step === 2 ? (lines.reduce((sum, line) => sum + line.subtotal, 0) - (editing ? lines[cart.indexOf(editing)].subtotal : 0) + toCents(detailTotal)) / 100 : total)}</strong>

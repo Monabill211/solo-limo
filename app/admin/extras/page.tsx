@@ -35,7 +35,7 @@ const TARGET_LABEL: Record<'general' | 'car' | 'apartment' | 'airport', string> 
 const keyOf = (t: Target) => (t ?? 'general') as 'general' | 'car' | 'apartment' | 'airport';
 
 const inputClass =
-  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted/60 transition focus:border-gold focus:shadow-lg focus:shadow-gold/10 focus:outline-none';
+  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted/60 transition focus:border-gold   focus:outline-none';
 
 const STARTERS = [
   { name_ar: 'كرسي أطفال', name_en: 'Child seat', applies_to: 'car', per_day: true, price_egp: 100, price_usd: 2, cost: 30 },
@@ -155,7 +155,7 @@ function ExtraForm({
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
-      <div onClick={() => !saving && onClose()} className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
+      <div onClick={() => !saving && onClose()} className="absolute inset-0 bg-black/75 " />
 
       <form
         onSubmit={onSubmit}
@@ -286,7 +286,7 @@ function ExtraForm({
           <button type="button" onClick={onClose} disabled={saving} style={{ padding: '0.75rem 1.75rem' }} className="rounded-xl border border-line font-bold text-muted transition hover:border-gold hover:text-gold-light">
             إلغاء
           </button>
-          <button type="submit" disabled={saving} style={{ padding: '0.75rem 2rem' }} className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:shadow-lg hover:shadow-gold/40 disabled:cursor-not-allowed disabled:opacity-60">
+          <button type="submit" disabled={saving} style={{ padding: '0.75rem 2rem' }} className="rounded-xl bg-gold font-bold text-navy transition   disabled:cursor-not-allowed disabled:opacity-60">
             {saving ? 'جاري الحفظ...' : isEdit ? 'حفظ التعديلات' : 'إضافة'}
           </button>
         </div>
@@ -435,7 +435,7 @@ export default function AdminExtrasPage() {
           </p>
         </div>
 
-        <button type="button" onClick={openAdd} style={{ padding: '0.75rem 1.5rem' }} className="flex items-center gap-2 rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40">
+        <button type="button" onClick={openAdd} style={{ padding: '0.75rem 1.5rem' }} className="flex items-center gap-2 rounded-xl bg-gold font-bold text-navy transition   ">
           إضافة جديدة
         </button>
       </div>
@@ -484,7 +484,7 @@ export default function AdminExtrasPage() {
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-44 animate-pulse rounded-2xl border border-line bg-navy-light" />
+            <div key={i} className="h-44  rounded-2xl border border-line bg-navy-light" />
           ))}
         </div>
       ) : list.length === 0 ? (
@@ -495,7 +495,7 @@ export default function AdminExtrasPage() {
           </p>
           {items.length === 0 && (
             <div className="flex flex-wrap justify-center gap-3" style={{ marginBlockStart: '0.5rem' }}>
-              <button type="button" onClick={addStarters} disabled={busy} style={{ padding: '0.7rem 1.75rem' }} className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy disabled:opacity-60">
+              <button type="button" onClick={addStarters} disabled={busy} style={{ padding: '0.7rem 1.75rem' }} className="rounded-xl bg-gold font-bold text-navy disabled:opacity-60">
                 {busy ? 'جاري الإضافة...' : 'إضافة الإضافات الجاهزة'}
               </button>
               <button type="button" onClick={openAdd} style={{ padding: '0.7rem 1.75rem' }} className="rounded-xl border border-gold font-bold text-gold transition hover:bg-gold hover:text-navy">
@@ -589,7 +589,7 @@ export default function AdminExtrasPage() {
 
       {deleting && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center" style={{ padding: '1rem' }}>
-          <div onClick={() => !deleteBusy && setDeleting(null)} className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
+          <div onClick={() => !deleteBusy && setDeleting(null)} className="absolute inset-0 bg-black/75 " />
           <div className="relative w-full max-w-md rounded-3xl border border-line bg-navy-light text-center shadow-2xl shadow-black/60" style={{ padding: '2rem 1.5rem' }}>
             <h3 className="text-xl font-extrabold text-white" style={{ marginBlock: '1rem 0.5rem' }}>حذف الإضافة؟</h3>
             <p className="text-muted">هتتحذف «{deleting.name_ar}» نهائياً. لو عاوز تخفيها بس، اقفل زرار الإظهار.</p>
@@ -613,7 +613,7 @@ export default function AdminExtrasPage() {
       )}
 
       {toast && (
-        <div role="status" className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-xl border border-gold/50 bg-navy-light font-bold text-gold-light shadow-2xl shadow-black/50" style={{ padding: '0.75rem 1.5rem' }}>
+        <div role="status" className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-xl border border-gold/50 bg-navy-light font-bold text-gold-light " style={{ padding: '0.75rem 1.5rem' }}>
           {toast}
         </div>
       )}

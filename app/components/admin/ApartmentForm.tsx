@@ -2,7 +2,9 @@
 
 import { createClient } from '../../lib/supabase/client';
 import { useEffect, useRef, useState } from 'react';
-import { catalogError, catalogImageAccept, isCatalogMoney, newCatalogId, saveCatalogRecord, uploadCatalogImages } from '../../lib/supabase/admin-catalog';
+import Image from 'next/image';
+import { useTranslations } from 'next-intl';
+import { catalogError, isCatalogMoney, newCatalogId, saveCatalogRecord, uploadCatalogImages } from '../../lib/supabase/admin-catalog';
 
 type ApartmentFields = {
   id: string;
@@ -48,7 +50,7 @@ export const AMENITIES: Record<string, string> = {
 };
 
 const inputClass =
-  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted/60 transition focus:border-gold focus:shadow-lg focus:shadow-gold/10 focus:outline-none';
+  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted/60 transition focus:border-gold   focus:outline-none';
 
 function Field({
   label,
@@ -94,6 +96,7 @@ export default function ApartmentForm({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const labels = useTranslations('ApartmentAdmin');
   const isEdit = !!initial;
   const adminApartment = initial && 'owner_id' in initial ? initial : null;
   const apartmentOwnerId = ownerId ?? adminApartment?.owner_id;
@@ -152,9 +155,10 @@ export default function ApartmentForm({
     setError('');
     setUploading(true);
     try {
-      setError(await uploadCatalogImages('apartments', files, 8 - images.length, (url) => {
+      const uploadError = await uploadCatalogImages('apartments', files, 10 - images.length, (url) => {
         setImages((current) => [...current, url]);
-      }));
+      });
+      setError(uploadError.replace('invalid_apartment_image', labels('invalidImageType')));
     } catch (error) {
       setError(catalogError(error));
     } finally {
@@ -166,6 +170,13 @@ export default function ApartmentForm({
 
   const makeCover = (i: number) =>
     setImages((p) => [p[i], ...p.filter((_, idx) => idx !== i)]);
+  const moveImage = (i: number, direction: -1 | 1) => setImages((p) => {
+    const target = i + direction;
+    if (target < 0 || target >= p.length) return p;
+    const next = [...p];
+    [next[i], next[target]] = [next[target], next[i]];
+    return next;
+  });
   const removeImage = (i: number) => setImages((p) => p.filter((_, idx) => idx !== i));
 
   async function onSubmit(e: React.FormEvent) {
@@ -242,7 +253,7 @@ export default function ApartmentForm({
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
       <div
         onClick={() => !saving && onClose()}
-        className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/75 "
       />
 
       <form
@@ -413,7 +424,7 @@ export default function ApartmentForm({
                     style={{ padding: '0.4rem 1rem' }}
                     className={`rounded-full border text-sm font-bold transition ${
                       on
-                        ? 'border-gold bg-gold text-navy shadow-md shadow-gold/30'
+                        ? 'border-gold bg-gold text-navy '
                         : 'border-line text-muted hover:border-gold hover:text-gold-light'
                     }`}
                   >
@@ -494,7 +505,7 @@ export default function ApartmentForm({
                   key={url}
                   className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-line bg-navy"
                 >
-                  <img src={url} alt="" className="h-full w-full object-cover" />
+                  <Image src={url} alt="" fill unoptimized sizes="(min-width: 640px) 33vw, 50vw" className="object-cover" />
 
                   {i === 0 && (
                     <span
@@ -506,14 +517,14 @@ export default function ApartmentForm({
                   )}
 
                   <div
-                    className="absolute inset-x-0 bottom-0 flex justify-between gap-1 bg-linear-to-t from-black/80 to-transparent opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100"
+                    className="absolute inset-x-0 bottom-0 flex justify-between gap-1 bg-black/70 opacity-100 transition"
                     style={{ padding: '0.5rem' }}
                   >
                     {i !== 0 ? (
                       <button
                         type="button"
                         onClick={() => makeCover(i)}
-                        className="rounded-lg bg-white/15 text-xs font-bold text-white backdrop-blur hover:bg-gold hover:text-navy"
+                        className="rounded-lg bg-white/15 text-xs font-bold text-white  hover:bg-gold hover:text-navy"
                         style={{ padding: '0.25rem 0.6rem' }}
                       >
                         اجعلها الغلاف
@@ -521,6 +532,9 @@ export default function ApartmentForm({
                     ) : (
                       <span />
                     )}
+                    <div className="flex gap-1">
+                    <button type="button" aria-label={labels('moveImageLeft')} disabled={i === 0} onClick={() => moveImage(i, -1)} className="rounded-lg bg-navy text-xs text-white disabled:opacity-40" style={{ padding: '0.25rem 0.5rem' }}>←</button>
+                    <button type="button" aria-label={labels('moveImageRight')} disabled={i === images.length - 1} onClick={() => moveImage(i, 1)} className="rounded-lg bg-navy text-xs text-white disabled:opacity-40" style={{ padding: '0.25rem 0.5rem' }}>→</button>
                     <button
                       type="button"
                       onClick={() => removeImage(i)}
@@ -529,11 +543,12 @@ export default function ApartmentForm({
                     >
                       حذف
                     </button>
+                    </div>
                   </div>
                 </div>
               ))}
 
-              {images.length < 8 && (
+              {images.length < 10 && (
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
@@ -550,13 +565,13 @@ export default function ApartmentForm({
             <input
               ref={fileRef}
               type="file"
-              accept={catalogImageAccept}
+              accept="image/jpeg,image/png,image/webp"
               multiple
               hidden
               onChange={(e) => upload(e.target.files)}
             />
             <p className="text-xs text-muted">
-              لحد 8 صور، كل صورة أقل من 5 ميجا. أول صورة هي غلاف الشقة في الموقع.
+              {labels('imageUploadHint')}
             </p>
           </Section>
 
@@ -616,7 +631,7 @@ export default function ApartmentForm({
             type="submit"
             disabled={saving || uploading}
             style={{ padding: '0.75rem 2rem' }}
-            className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:shadow-lg hover:shadow-gold/40 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-xl bg-gold font-bold text-navy transition   disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving ? 'جاري الحفظ...' : isEdit ? 'حفظ التعديلات' : 'إضافة الشقة'}
           </button>

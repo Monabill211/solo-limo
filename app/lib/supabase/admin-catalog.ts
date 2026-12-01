@@ -38,6 +38,10 @@ export async function uploadCatalogImages(
     }
 
     const extension = imageTypes[file.type as keyof typeof imageTypes];
+    if (folder === 'apartments' && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      errors.push('invalid_apartment_image');
+      continue;
+    }
     if (typeof extension !== 'string') {
       errors.push('اختار صورة بصيغة JPEG أو PNG أو WebP أو GIF أو AVIF.');
       continue;

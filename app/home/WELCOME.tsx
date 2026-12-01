@@ -27,8 +27,8 @@ export default function PromoBanner() {
         className="w-full max-w-5xl"
         style={{ marginInline: 'auto', paddingInline: '1rem' }}
       >
-        <div className="relative flex flex-col overflow-hidden rounded-3xl border border-gold/40 bg-navy-light shadow-2xl shadow-black/40 md:flex-row">
-          <span className="pointer-events-none absolute -top-24 -start-24 h-64 w-64 rounded-full bg-gold/20 blur-3xl" />
+        <div className="relative flex flex-col overflow-hidden rounded-3xl border border-gold/40 bg-navy-light  md:flex-row">
+          
 
           {/* ---------- النص والأزرار ---------- */}
           <div
@@ -54,7 +54,7 @@ export default function PromoBanner() {
               <Link
                 href="/login?mode=signup"
                 style={{ padding: '0.65rem 1.8rem' }}
-                className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40"
+                className="rounded-xl bg-gold font-bold text-navy transition   "
               >
                 {t('signup')}
               </Link>

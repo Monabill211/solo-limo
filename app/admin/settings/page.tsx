@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/app/lib/supabase/client';
 
 const inputClass =
-  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted/60 transition focus:border-gold focus:shadow-lg focus:shadow-gold/10 focus:outline-none disabled:opacity-60';
+  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted/60 transition focus:border-gold   focus:outline-none disabled:opacity-60';
 
 function strengthScore(p: string) {
   let s = 0;
@@ -106,7 +106,7 @@ const SaveButton = ({ busy, label, disabled }: { busy: boolean; label: string; d
     type="submit"
     disabled={busy || disabled}
     style={{ padding: '0.75rem 2rem' }}
-    className="w-full rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 sm:w-auto"
+    className="w-full rounded-xl bg-gold font-bold text-navy transition    disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 sm:w-auto"
   >
     {busy ? 'جاري الحفظ...' : label}
   </button>
@@ -273,7 +273,7 @@ export default function AdminSettingsPage() {
     return (
       <div className="flex flex-col gap-5">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-48 animate-pulse rounded-3xl border border-line bg-navy-light" />
+          <div key={i} className="h-48  rounded-3xl border border-line bg-navy-light" />
         ))}
       </div>
     );

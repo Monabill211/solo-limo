@@ -1,4 +1,4 @@
-﻿import Link from 'next/link';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { WhatsAppLink } from '@/app/components/layout/SocialLinks';
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server';
@@ -9,6 +9,7 @@ import { bookingIdPattern, bookingSuccessPath, confirmationWhatsApp, isPaymentOp
 import { bookingDetailLines } from '@/app/lib/booking-summary';
 import { round2, type Currency } from '@/app/lib/pricing';
 import { serviceClient } from '@/app/lib/supabase/service';
+import { formatTime12 } from '@/app/lib/time-format';
 
 const spacing = { padding: '0.8rem 1rem' };
 const gold = 'rounded-xl bg-gold font-bold text-navy hover:bg-gold-light';
@@ -66,7 +67,7 @@ export default async function BookingSuccessPage({
     dates: [
       item.booking_type === 'airport' || (item.booking_type === 'car' && item.trip_type && item.trip_type !== 'daily')
         ? item.start_date : `${item.start_date} → ${item.end_date}`,
-      item.service_time?.slice(0, 5),
+      formatTime12(item.service_time, lang),
     ].filter(Boolean).join(' · '),
     zoneSummary: (() => {
       if (item.booking_type !== 'car') return '';
@@ -89,6 +90,7 @@ export default async function BookingSuccessPage({
       ...bookingDetailLines(item.details, lang, t, b).filter(({ label }) =>
         label !== t('documents_notes') && label !== b('notes')).map(({ label, value }) => `${label} · ${value}`),
       item.zoneSummary,
+      item.booking_type === 'airport' && !/\(CAI\)$/i.test(item.airport_name ?? '') ? t('airportFeeNote') : '',
     ].filter(Boolean).join('\n')),
   ].join('\n\n'));
 

@@ -1,4 +1,4 @@
-﻿import BookingClient from '@/app/components/booking/BookingClient';
+import BookingClient from '@/app/components/booking/BookingClient';
 import { isBookingType } from '@/app/lib/booking-details';
 
 export default async function BookingPage({

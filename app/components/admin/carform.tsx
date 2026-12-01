@@ -23,7 +23,7 @@ export type CarRow = {
 };
 
 const inputClass =
-  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted/60 transition focus:border-gold focus:shadow-lg focus:shadow-gold/10 focus:outline-none';
+  'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted/60 transition focus:border-gold   focus:outline-none';
 
 function Field({
   label,
@@ -200,7 +200,7 @@ export default function CarForm({
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
       <div
         onClick={() => !saving && onClose()}
-        className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/75 "
       />
 
       <form
@@ -404,12 +404,12 @@ export default function CarForm({
                     </span>
                   )}
 
-                  <div className="absolute inset-x-0 bottom-0 flex justify-between gap-1 bg-linear-to-t from-black/80 to-transparent opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100" style={{ padding: '0.5rem' }}>
+                  <div className="absolute inset-x-0 bottom-0 flex justify-between gap-1 bg-black/70 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100" style={{ padding: '0.5rem' }}>
                     {i !== 0 ? (
                       <button
                         type="button"
                         onClick={() => makeCover(i)}
-                        className="rounded-lg bg-white/15 text-xs font-bold text-white backdrop-blur hover:bg-gold hover:text-navy"
+                        className="rounded-lg bg-white/15 text-xs font-bold text-white  hover:bg-gold hover:text-navy"
                         style={{ padding: '0.25rem 0.6rem' }}
                       >
                         اجعلها الغلاف
@@ -512,7 +512,7 @@ export default function CarForm({
             type="submit"
             disabled={saving || uploading}
             style={{ padding: '0.75rem 2rem' }}
-            className="rounded-xl bg-linear-to-br from-gold to-gold-light font-bold text-navy transition hover:shadow-lg hover:shadow-gold/40 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-xl bg-gold font-bold text-navy transition   disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving ? 'جاري الحفظ...' : isEdit ? 'حفظ التعديلات' : 'إضافة السيارة'}
           </button>

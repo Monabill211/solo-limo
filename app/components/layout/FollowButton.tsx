@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { SocialChannelLinks } from './SocialLinks';
+import { SocialIcon } from './SocialLinks';
+import { socialAccounts, whatsapp } from '@/app/lib/site';
 
 export default function FollowButton({ booking }: { booking: boolean }) {
   const t = useTranslations('Social');
@@ -61,20 +62,25 @@ export default function FollowButton({ booking }: { booking: boolean }) {
   }, [booking]);
 
   const label = t('follow');
+  const channels = ['whatsapp', 'instagram', 'tiktok', 'facebook', 'snapchat'] as const;
   return (
     <div ref={container}
       className="fixed end-4 z-40 [--follow-bottom:calc(16px+max(env(safe-area-inset-bottom),var(--booking-bar-height,0px)))] bottom-(--follow-bottom)"
       style={booking ? { '--booking-bar-height': '8rem' } as React.CSSProperties : undefined}>
       <button ref={toggle} type="button" aria-label={label} aria-expanded={open} aria-controls={panelId}
         onClick={() => setOpen((expanded) => !expanded)}
-        className="min-h-11 rounded-full bg-gold text-sm font-bold text-navy shadow-lg transition hover:bg-gold-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-        style={{ padding: '0.625rem 1rem' }}>
-        {label}
+        className="grid h-[52px] w-[52px] place-items-center rounded-full bg-gold text-navy transition hover:bg-gold-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+        style={{ marginBlockEnd: '0.5rem' }}>
+        <span className={`text-3xl leading-none transition-transform duration-200 ${open ? 'rotate-45' : ''}`} aria-hidden="true">+</span>
       </button>
-      <nav id={panelId} hidden={!open} aria-label={label}
-        className="absolute end-0 bottom-full w-44 max-h-[calc(100dvh-var(--follow-bottom)-3.5rem)] overflow-y-auto rounded-2xl border border-gold bg-navy-light shadow-xl motion-safe:animate-[fadeIn_180ms_ease-out_both]"
-        style={{ marginBlockEnd: '0.5rem', padding: '0.375rem' }}>
-        {open && <SocialChannelLinks />}
+      <nav id={panelId} aria-label={label} className="absolute bottom-full end-0 flex flex-col gap-2" style={{ marginBlockEnd: '0.75rem' }}>
+        {channels.map((channel, index) => <a key={channel} href={channel === 'whatsapp' ? whatsapp : socialAccounts[channel]}
+          target="_blank" rel="noopener noreferrer" aria-label={channel === 'whatsapp' ? t('whatsapp') : channel[0].toUpperCase() + channel.slice(1)}
+          tabIndex={open ? 0 : -1} aria-hidden={!open}
+          className={`grid h-11 w-11 place-items-center rounded-full border border-gold bg-navy-light text-gold-light transition-all duration-200 hover:bg-navy focus-visible:outline-2 focus-visible:outline-gold ${open ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`}
+          style={{ transitionDelay: open ? `${index * 45}ms` : `${(4 - index) * 30}ms` }}>
+          <SocialIcon channel={channel} />
+        </a>)}
       </nav>
     </div>
   );

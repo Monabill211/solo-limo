@@ -1,4 +1,4 @@
-﻿import { notFound } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import JsonLd from '@/app/components/JsonLd';
 import { getCatalogItem, type CatalogType } from '@/app/lib/public-catalog';

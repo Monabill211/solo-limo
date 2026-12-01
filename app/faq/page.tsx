@@ -41,8 +41,8 @@ export default function FaqPage() {
         className="relative isolate overflow-hidden border-b border-line"
         style={{ paddingBlock: '4.5rem 4rem' }}
       >
-        <div className="absolute inset-0 -z-10 bg-linear-to-b from-navy-light to-navy" />
-        <span className="pointer-events-none absolute -top-24 start-1/4 -z-10 h-80 w-80 rounded-full bg-gold/15 blur-3xl" />
+        <div className="absolute inset-0 -z-10 bg-navy-light" />
+        
 
         <div
           className="w-full max-w-3xl text-center"
@@ -58,7 +58,7 @@ export default function FaqPage() {
           >
             {t.rich('title', {
               g: (chunks) => (
-                <span className="bg-linear-to-r from-gold via-gold-light to-gold bg-clip-text text-transparent">
+                <span className="text-gold">
                   {chunks}
                 </span>
               ),
@@ -76,7 +76,7 @@ export default function FaqPage() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('searchPlaceholder')}
               style={{ paddingBlock: '1rem', paddingInline: '1rem 3rem' }}
-              className="w-full rounded-2xl border border-line bg-navy text-white placeholder:text-muted focus:border-gold focus:shadow-lg focus:shadow-gold/10 focus:outline-none"
+              className="w-full rounded-2xl border border-line bg-navy text-white placeholder:text-muted focus:border-gold   focus:outline-none"
             />
             {query && (
               <button
@@ -118,7 +118,7 @@ export default function FaqPage() {
                 style={{ padding: '0.45rem 1.2rem' }}
                 className={`rounded-full border text-sm font-bold transition ${
                   cat === c
-                    ? 'border-gold bg-gold text-navy shadow-md shadow-gold/30'
+                    ? 'border-gold bg-gold text-navy '
                     : 'border-line text-muted hover:border-gold hover:text-gold-light'
                 }`}
               >
@@ -147,7 +147,7 @@ export default function FaqPage() {
                     key={item.n}
                     className={`overflow-hidden rounded-2xl border bg-navy-light transition-all duration-300 ${
                       isOpen
-                        ? 'border-gold shadow-lg shadow-gold/10'
+                        ? 'border-gold '
                         : 'border-line hover:border-gold/60'
                     }`}
                   >
@@ -231,7 +231,7 @@ export default function FaqPage() {
                   key={a.n}
                   className={`overflow-hidden rounded-3xl border bg-navy transition-all duration-300 ${
                     isOpen
-                      ? 'border-gold shadow-xl shadow-gold/10'
+                      ? 'border-gold '
                       : 'border-line hover:border-gold/60'
                   }`}
                 >
@@ -304,10 +304,10 @@ export default function FaqPage() {
           style={{ marginInline: 'auto', paddingInline: '1rem' }}
         >
           <div
-            className="relative overflow-hidden rounded-3xl border border-gold/40 bg-linear-to-br from-navy-light to-navy text-center shadow-2xl shadow-black/40"
+            className="relative overflow-hidden rounded-3xl border border-gold/40 bg-navy-light text-center "
             style={{ padding: '3.25rem 1.5rem' }}
           >
-            <span className="pointer-events-none absolute -top-20 start-1/2 h-60 w-60 -translate-x-1/2 rounded-full bg-gold/20 blur-3xl" />
+            
 
             <h2
               className="relative text-3xl font-extrabold text-white md:text-4xl"
@@ -325,14 +325,14 @@ export default function FaqPage() {
             <div className="relative flex flex-wrap justify-center gap-3">
               <WhatsAppLink
                 style={{ padding: '0.85rem 2.2rem' }}
-                className="rounded-xl bg-linear-to-br from-gold to-gold-light text-lg font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40"
+                className="rounded-xl bg-gold text-lg font-bold text-navy transition   "
               >
                 {t('ctaWhatsapp')}
               </WhatsAppLink>
               <Link
                 href="/contact"
                 style={{ padding: '0.85rem 2.2rem' }}
-                className="rounded-xl border border-white/25 bg-white/10 text-lg font-bold text-white transition hover:-translate-y-0.5 hover:border-gold hover:bg-gold hover:text-navy"
+                className="rounded-xl border border-white/25 bg-white/10 text-lg font-bold text-white transition  hover:border-gold hover:bg-gold hover:text-navy"
               >
                 {t('ctaContact')}
               </Link>

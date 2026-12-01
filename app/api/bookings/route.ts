@@ -6,7 +6,13 @@ import { evaluateDiscount, loadDiscount } from '@/app/lib/order-discounts';
 import { parseOrder, priceOrder } from '@/app/lib/order-pricing';
 import { todayISO } from '@/app/lib/dates';
 import { amountDueNow, bookingIdPattern as UUID, isPaymentOption } from '@/app/lib/booking-payment';
-const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
+const fail = (error: string, status = 400, cause?: unknown) => {
+  const detail = cause as { message?: string; code?: string; details?: string; hint?: string } | undefined;
+  if (cause) console.error('Booking request failed', { error, status, message: detail?.message, code: detail?.code, details: detail?.details, hint: detail?.hint });
+  return NextResponse.json({ error, ...(process.env.NODE_ENV !== 'production' && cause ? { debug: {
+    message: detail?.message ?? String(cause), code: detail?.code, details: detail?.details, hint: detail?.hint,
+  } } : {}) }, { status });
+};
 
 const bookingErrors = new Set([
   'bad_dates', 'past_date', 'bad_contact', 'bad_flight', 'bad_time', 'bad_passengers',
@@ -86,14 +92,15 @@ export async function POST(req: Request) {
           hotel_name: item.hotel_name || null, room_type: item.room_type || null, rooms: item.rooms,
           start_date: item.start, end_date: item.end, passengers: item.passengers,
           trip_type: item.trip_type, airport_name: item.airport_name || null,
-          flight_number: item.flight || null, service_time: item.time || null,
+          flight_number: item.flight || null, service_time: item.time ? `${item.time}:00` : null,
           customer_name: item.name, customer_phone: item.phone, notes: item.notes || null,
           currency, exchange_rate: rate, unit_price: unit, extras_total: sums.extrasTotal / 100,
           status: hotel ? 'requested' : 'pending', payment_option: hotel ? 'on_arrival' : option, amount_paid: 0,
           zone_id: item.zone_id || null, zone_days: item.zone_days, zone_fee: sums.zoneFee / 100,
           pickup_address: item.pickup_address || null, pickup_location_url: item.pickup_location_url || null,
-          dropoff_address: item.dropoff_address || null, sign_name: item.sign_name || null,
-          bags: trip ? item.bags ?? 0 : 0, child_seat: item.child_seat, companions: item.companions,
+          dropoff_address: item.dropoff_address || null,
+          ...(item.type === 'airport' || (item.type === 'car' && item.trip_type === 'arrival') ? { sign_name: item.sign_name || null } : {}),
+          bags: trip ? item.bags ?? 0 : 0, companions: item.companions,
           traveler_country: item.traveler_country || null, visa_status: item.visa_status || null,
           documents_notes: item.documents_notes || null,
         },
@@ -154,16 +161,18 @@ export async function POST(req: Request) {
       let result = await remove();
       if (result.error) result = await remove();
       if (result.error) {
-        console.error('Order cleanup failed', orderId, result.error);
-        return fail('booking_failed', 500);
+        return fail('booking_failed', 500, result.error);
       }
     }
     const dbError = error as { code?: string; message?: string };
-    if (dbError.message === 'car_unavailable') return fail('car_unavailable', 409);
-    if (dbError.code === '23P01' || dbError.message === 'dates_taken') return fail('dates_taken', 409);
-    if (dbError.message === 'not_found') return fail('not_found', 404);
-    if (dbError.message && bookingErrors.has(dbError.message)) return fail(dbError.message);
-    console.error('Order creation failed', orderId, error);
-    return fail('booking_failed', 500);
+    if (dbError.message === 'car_unavailable') return fail('car_unavailable', 409, error);
+    if (dbError.code === '23P01' || dbError.message === 'dates_taken') return fail('dates_taken', 409, error);
+    if (dbError.message === 'not_found') return fail('not_found', 404, error);
+    if (dbError.message && bookingErrors.has(dbError.message)) return fail(dbError.message, 400, error);
+    if (error && typeof error === 'object' && 'message' in error) {
+      const message = String((error as {message: unknown}).message);
+      if (bookingErrors.has(message)) return fail(message, 400, error);
+    }
+    return fail('booking_failed', 500, error);
   }
 }

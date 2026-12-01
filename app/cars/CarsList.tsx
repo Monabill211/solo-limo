@@ -87,9 +87,9 @@ export default function CarsList({ initial }: { initial: CatalogItem[] | null })
         className="relative isolate overflow-hidden border-b border-line"
         style={{ paddingBlock: '4.5rem 4rem' }}
       >
-        <div className="absolute inset-0 -z-10 bg-linear-to-b from-navy-light to-navy" />
-        <span className="pointer-events-none absolute -top-24 start-1/4 -z-10 h-80 w-80 rounded-full bg-gold/15 blur-3xl" />
-        <span className="pointer-events-none absolute -bottom-24 end-1/4 -z-10 h-72 w-72 rounded-full bg-gold/10 blur-3xl" />
+        <div className="absolute inset-0 -z-10 bg-navy-light" />
+        
+        
 
         <div
           className="w-full max-w-3xl text-center"
@@ -105,7 +105,7 @@ export default function CarsList({ initial }: { initial: CatalogItem[] | null })
           >
             {t.rich('title', {
               g: (chunks) => (
-                <span className="bg-linear-to-r from-gold via-gold-light to-gold bg-clip-text text-transparent">
+                <span className="text-gold">
                   {chunks}
                 </span>
               ),
@@ -182,7 +182,7 @@ export default function CarsList({ initial }: { initial: CatalogItem[] | null })
                   style={{ padding: '0.4rem 1.1rem' }}
                   className={`rounded-full border text-sm font-bold transition ${
                     seats === s
-                      ? 'border-gold bg-gold text-navy shadow-md shadow-gold/30'
+                      ? 'border-gold bg-gold text-navy '
                       : 'border-line text-muted hover:border-gold hover:text-gold-light'
                   }`}
                 >
@@ -260,7 +260,7 @@ export default function CarsList({ initial }: { initial: CatalogItem[] | null })
                   <Link
                     key={c.id}
                     href={`/cars/${c.id}`}
-                    className="group flex flex-col overflow-hidden rounded-3xl border border-line bg-navy-light transition duration-300 hover:-translate-y-2 hover:border-gold hover:shadow-2xl hover:shadow-gold/15"
+                    className="group flex flex-col overflow-hidden rounded-3xl border border-line bg-navy-light transition duration-300  hover:border-gold  "
                   >
                     <div className="relative aspect-[4/3] overflow-hidden bg-navy">
                       {cover ? (
@@ -271,15 +271,15 @@ export default function CarsList({ initial }: { initial: CatalogItem[] | null })
                           className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
                         />
                       ) : (
-                        <div aria-hidden="true" className="h-full w-full bg-linear-to-br from-navy-light to-navy" />
+                        <div aria-hidden="true" className="h-full w-full bg-navy-light" />
                       )}
 
-                      <div className="absolute inset-0 bg-linear-to-t from-navy-light/70 via-transparent to-transparent" />
+                      <div className="absolute inset-0 bg-black/40" />
 
                       {c.brand && (
                         <span
                           dir="ltr"
-                          className="absolute start-3 top-3 rounded-full bg-black/55 text-xs font-bold text-gold-light backdrop-blur"
+                          className="absolute start-3 top-3 rounded-full bg-black/55 text-xs font-bold text-gold-light "
                           style={{ padding: '0.25rem 0.8rem' }}
                         >
                           {c.brand}
@@ -288,7 +288,7 @@ export default function CarsList({ initial }: { initial: CatalogItem[] | null })
 
                       {count > 1 && (
                         <span
-                          className="absolute end-3 top-3 rounded-full bg-black/55 text-xs font-bold text-white backdrop-blur"
+                          className="absolute end-3 top-3 rounded-full bg-black/55 text-xs font-bold text-white "
                           style={{ padding: '0.25rem 0.8rem' }}
                         >
                           {t('imagesCount', { n: count })}
@@ -346,7 +346,7 @@ export default function CarsList({ initial }: { initial: CatalogItem[] | null })
                         </div>
 
                         <span
-                          className="flex items-center gap-1.5 rounded-xl bg-linear-to-br from-gold to-gold-light text-sm font-bold text-navy transition group-hover:shadow-lg group-hover:shadow-gold/40"
+                          className="flex items-center gap-1.5 rounded-xl bg-gold text-sm font-bold text-navy transition group- "
                           style={{ padding: '0.55rem 1.1rem' }}
                         >
                           {t('viewBook')}
@@ -379,10 +379,10 @@ export default function CarsList({ initial }: { initial: CatalogItem[] | null })
           style={{ marginInline: 'auto', paddingInline: '1rem' }}
         >
           <div
-            className="relative overflow-hidden rounded-3xl border border-gold/40 bg-linear-to-br from-navy-light to-navy text-center shadow-2xl shadow-black/40"
+            className="relative overflow-hidden rounded-3xl border border-gold/40 bg-navy-light text-center "
             style={{ padding: '3rem 1.5rem' }}
           >
-            <span className="pointer-events-none absolute -top-20 start-1/2 h-60 w-60 -translate-x-1/2 rounded-full bg-gold/20 blur-3xl" />
+            
 
             <h2
               className="relative text-3xl font-extrabold text-white"
@@ -399,7 +399,7 @@ export default function CarsList({ initial }: { initial: CatalogItem[] | null })
 
             <WhatsAppLink
               style={{ padding: '0.85rem 2.2rem' }}
-              className="relative inline-block rounded-xl bg-linear-to-br from-gold to-gold-light text-lg font-bold text-navy transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/40"
+              className="relative inline-block rounded-xl bg-gold text-lg font-bold text-navy transition   "
             >
               {t('ctaWhatsapp')}
             </WhatsAppLink>

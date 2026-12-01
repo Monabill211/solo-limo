@@ -103,7 +103,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     <div dir="rtl" lang="ar" className="min-h-screen bg-navy text-white">
       {/* ================= الهيدر ================= */}
       <header
-        className="sticky top-0 z-40 flex h-16 items-center justify-between gap-3 border-b border-line bg-navy-light/95 backdrop-blur-md"
+        className="sticky top-0 z-40 flex h-16 items-center justify-between gap-3 border-b border-line bg-navy-light/95 "
         style={{ paddingInline: '1rem' }}
       >
         <div className="flex items-center gap-3">
@@ -155,7 +155,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         {/* خلفية تغميق على الموبايل */}
         <div
           onClick={() => setOpen(false)}
-          className={`fixed inset-0 z-40 bg-black/70 backdrop-blur-sm transition-opacity duration-300 lg:hidden ${
+          className={`fixed inset-0 z-40 bg-black/70  transition-opacity duration-300 lg:hidden ${
             open ? 'opacity-100' : 'pointer-events-none opacity-0'
           }`}
         />
