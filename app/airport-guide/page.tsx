@@ -1,5 +1,6 @@
 'use client';
 
+import AirportServiceImage from '@/app/components/AirportServiceImage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { whatsAppUrl } from '@/app/lib/site';
 import { WhatsAppLink } from '@/app/components/layout/SocialLinks';
@@ -11,6 +12,7 @@ import { useCurrency } from '@/app/providers/CurrencyProvider';
 
 type Service = {
   id: string;
+  image_url: string | null;
   name_ar: string;
   name_en: string;
   description_ar: string | null;
@@ -51,7 +53,7 @@ export default function AirportServicesPage() {
 
     const { data, error } = await supabase
       .from('airport_services')
-      .select('id,name_ar,name_en,description_ar,description_en,features_ar,features_en,price_egp,price_usd,featured')
+      .select('id,image_url,name_ar,name_en,description_ar,description_en,features_ar,features_en,price_egp,price_usd,featured')
       .eq('active', true)
       .order('sort_order').order('name_ar').order('id');
 
@@ -99,38 +101,7 @@ export default function AirportServicesPage() {
 
   return (
     <div>
-      {/* ---------- الهيدر ---------- */}
-      <section
-        className="relative isolate overflow-hidden border-b border-line"
-        style={{ paddingBlock: '4.5rem 4rem' }}
-      >
-        <div className="absolute inset-0 -z-10 bg-navy-light" />
-        
-        
-
-        <div className="w-full max-w-3xl text-center" style={{ marginInline: 'auto', paddingInline: '1rem' }}>
-          <div style={{ marginBlockEnd: '1.25rem' }}>
-            <span className={badgeClass} style={{ padding: '0.3rem 1rem' }}>
-              {t('badge')}
-            </span>
-          </div>
-
-          <h1 className="text-4xl font-extrabold leading-tight text-white md:text-5xl md:leading-tight" style={{ marginBlockEnd: '1rem' }}>
-            {t.rich('title', {
-              g: (chunks) => (
-                <span className="text-gold">
-                  {chunks}
-                </span>
-              ),
-            })}
-          </h1>
-
-          <p className="font-semibold text-gold-light" style={{ marginBlockEnd: '0.75rem' }}>{t('subtitle')}</p>
-
-          <p className="text-lg leading-9 text-white/75">{t('intro')}</p>
-          <p className="text-sm text-muted" style={{ marginBlockStart: '0.75rem' }}>{order('airportFeeNote')}</p>
-        </div>
-      </section>
+      <p className="text-center text-sm text-muted" style={{ padding: '1rem' }}>{order('airportFeeNote')}</p>
 
       {/* ---------- الخدمات ---------- */}
       <section style={{ paddingBlock: '4rem' }}>
@@ -166,48 +137,48 @@ export default function AirportServicesPage() {
                   className={`group relative flex flex-col overflow-hidden rounded-3xl border border-t-gold/40 bg-navy-light transition duration-300 md:   ${
                     s.featured ? 'border-gold' : 'border-line hover:border-gold'
                   }`}
-                  style={{ padding: '2rem 1.7rem' }}
                 >
-                  
+                  <AirportServiceImage src={s.image_url} name={isAr ? s.name_ar : s.name_en} />
+                  <div className="relative flex flex-1 flex-col" style={{ padding: '2rem 1.7rem' }}>
+                    {s.featured && (
+                      <span className="self-start rounded-full bg-gold text-xs font-bold text-navy" style={{ padding: '0.2rem 0.8rem', marginBlockEnd: '0.5rem' }}>
+                        {t('popular')}
+                      </span>
+                    )}
 
-                  {s.featured && (
-                    <span className="absolute end-4 top-4 rounded-full bg-gold text-xs font-bold text-navy" style={{ padding: '0.2rem 0.8rem' }}>
-                      {t('popular')}
-                    </span>
-                  )}
 
+                    <h2 className="relative text-2xl font-bold text-white transition-colors group-hover:text-gold-light" style={{ marginBlockEnd: '0.6rem' }}>
+                      {isAr ? s.name_ar : s.name_en}
+                    </h2>
 
-                  <h2 className="relative text-2xl font-bold text-white transition-colors group-hover:text-gold-light" style={{ marginBlockEnd: '0.6rem' }}>
-                    {isAr ? s.name_ar : s.name_en}
-                  </h2>
-
-                  <p className="relative leading-8 text-muted" style={{ marginBlockEnd: '1.1rem' }}>
-                    {isAr ? s.description_ar : s.description_en}
-                  </p>
-
-                  <ul className="relative flex flex-col gap-2.5" style={{ marginBlockEnd: '1.5rem' }}>
-                    {lines(isAr ? s.features_ar : s.features_en).map((feature, index) => (
-                      <li key={index} className="flex items-start gap-2.5 text-white/85">
-                        <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold" style={{ marginBlockStart: '0.55rem' }} />
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="relative border-t border-line" style={{ marginBlockStart: 'auto', paddingBlockStart: '1.25rem' }}>
-                    <p className="text-xs text-muted">{t('from')}</p>
-                    <p className="text-3xl font-extrabold text-gold-light" style={{ marginBlockEnd: '1rem' }}>
-                      {price(s)}
-                      <span className="text-sm font-normal text-muted"> / {t('perService')}</span>
+                    <p className="relative leading-8 text-muted" style={{ marginBlockEnd: '1.1rem' }}>
+                      {isAr ? s.description_ar : s.description_en}
                     </p>
 
-                    <Link
-                      href={`/booking?type=airport&id=${s.id}`}
-                      style={{ padding: '0.8rem 1.5rem' }}
-                      className="block rounded-xl bg-gold text-center font-bold text-navy transition  "
-                    >
-                      {t('bookNow')}
-                    </Link>
+                    <ul className="relative flex flex-col gap-2.5" style={{ marginBlockEnd: '1.5rem' }}>
+                      {lines(isAr ? s.features_ar : s.features_en).map((feature, index) => (
+                        <li key={index} className="flex items-start gap-2.5 text-white/85">
+                          <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold" style={{ marginBlockStart: '0.55rem' }} />
+                          {feature}
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="relative border-t border-line" style={{ marginBlockStart: 'auto', paddingBlockStart: '1.25rem' }}>
+                      <p className="text-xs text-muted">{t('from')}</p>
+                      <p className="text-3xl font-extrabold text-gold-light" style={{ marginBlockEnd: '1rem' }}>
+                        {price(s)}
+                        <span className="text-sm font-normal text-muted"> / {t('perService')}</span>
+                      </p>
+
+                      <Link
+                        href={`/booking?type=airport&id=${s.id}`}
+                        style={{ padding: '0.8rem 1.5rem' }}
+                        className="block rounded-xl bg-gold text-center font-bold text-navy transition  "
+                      >
+                        {t('bookNow')}
+                      </Link>
+                    </div>
                   </div>
                 </div>
               ))}

@@ -15,9 +15,6 @@ type Sort = 'newest' | 'priceLow' | 'priceHigh';
 
 const SEATS: SeatsFilter[] = ['all', 'small', 'mid', 'large'];
 
-const badgeClass =
-  'inline-block rounded-full border border-gold/40 bg-gold/10 text-sm font-bold text-gold-light';
-
 const HIGHLIGHTS = [
   {
     key: 'hl2',
@@ -32,6 +29,7 @@ const HIGHLIGHTS = [
 
 export default function CarsList({ initial }: { initial: CatalogItem[] | null }) {
   const t = useTranslations('CarsPage');
+  const booking = useTranslations('Booking');
   const locale = useLocale();
   const { currency } = useCurrency();
   const isAr = locale === 'ar';
@@ -82,40 +80,6 @@ export default function CarsList({ initial }: { initial: CatalogItem[] | null })
 
   return (
     <div>
-      {/* ---------- الهيدر ---------- */}
-      <section
-        className="relative isolate overflow-hidden border-b border-line"
-        style={{ paddingBlock: '4.5rem 4rem' }}
-      >
-        <div className="absolute inset-0 -z-10 bg-navy-light" />
-        
-        
-
-        <div
-          className="w-full max-w-3xl text-center"
-          style={{ marginInline: 'auto', paddingInline: '1rem' }}
-        >
-          <span className={badgeClass} style={{ padding: '0.3rem 1rem', marginBlockEnd: '1.25rem' }}>
-            {t('badge')}
-          </span>
-
-          <h1
-            className="text-4xl font-extrabold leading-tight text-white md:text-5xl md:leading-tight"
-            style={{ marginBlockEnd: '1rem' }}
-          >
-            {t.rich('title', {
-              g: (chunks) => (
-                <span className="text-gold">
-                  {chunks}
-                </span>
-              ),
-            })}
-          </h1>
-
-          <p className="text-lg leading-9 text-white/75">{t('intro')}</p>
-          <p className="text-sm font-semibold text-gold-light">{t('driverIntro')}</p>
-        </div>
-      </section>
 
       {/* ---------- المميزات ---------- */}
       <section style={{ paddingBlock: '2.5rem 0' }}>
@@ -320,6 +284,14 @@ export default function CarsList({ initial }: { initial: CatalogItem[] | null })
                             {t('seats', { n: c.seats })}
                           </span>
                         )}
+                        {c.bags != null && (
+                          <span
+                            className="rounded-lg border border-line text-xs font-bold text-muted"
+                            style={{ padding: '0.2rem 0.65rem' }}
+                          >
+                            {booking('bagsCapacity', { n: c.bags })}
+                          </span>
+                        )}
                         {c.model && (
                           <span
                             dir="ltr"
@@ -343,24 +315,31 @@ export default function CarsList({ initial }: { initial: CatalogItem[] | null })
                             {price(c)}
                             <span className="text-sm font-normal text-muted"> / {t('perDay')}</span>
                           </p>
+                                    <span dir="ltr" className="text-sm font-normal text-muted inset-x-0 top-full text-center"
+                            style={{ marginBlockStart: '0.125rem' }}>
+                            150KM / 12Hr
+                          </span>
                         </div>
 
-                        <span
-                          className="flex items-center gap-1.5 rounded-xl bg-gold text-sm font-bold text-navy transition group- "
-                          style={{ padding: '0.55rem 1.1rem' }}
-                        >
-                          {t('viewBook')}
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.4"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            className="h-4 w-4 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1"
+                        <span className="relative">
+                          <span
+                            className="flex items-center gap-1.5 rounded-xl bg-gold text-sm font-bold text-navy transition group- "
+                            style={{ padding: '0.55rem 1.1rem' }}
                           >
-                            <path d="m9 6 6 6-6 6" />
-                          </svg>
+                            {t('viewBook')}
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.4"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="h-4 w-4 transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1"
+                            >
+                              <path d="m9 6 6 6-6 6" />
+                            </svg>
+                          </span>
+                
                         </span>
                       </div>
                     </div>

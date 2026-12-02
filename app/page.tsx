@@ -1,3 +1,8 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { Suspense } from 'react';
+import { getHeroImage } from './lib/public-heroes';
+import { getActiveApartmentCount } from './lib/public-catalog';
 import { getLocale, getTranslations } from 'next-intl/server';
 import JsonLd from './components/JsonLd';
 import { staticMetadata } from './lib/seo';
@@ -12,8 +17,13 @@ import ServiceCards from "./home/serves";
 
 export const generateMetadata = () => staticMetadata('home');
 
+async function HomeServiceCards() {
+  return <ServiceCards apartmentsComingSoon={(await getActiveApartmentCount()) === 0} />;
+}
+
 export default async function Home() {
-  const [locale, t] = await Promise.all([getLocale(), getTranslations('Seo')]);
+  const [locale, t, hero] = await Promise.all([getLocale(), getTranslations('Seo'), getHeroImage('home')]);
+  const fallbackHero = existsSync(join(process.cwd(), 'public/hero.jpg')) ? '/hero.jpg' : '/hero.png';
   const lang = locale === 'en' ? 'en' : 'ar';
   const organization = absoluteUrl('/#organization');
   const logo = absoluteUrl(site.logo);
@@ -34,9 +44,9 @@ export default async function Home() {
   return (
     <div className="flex flex-col flex-1  justify-center bg-zinc-50 font-sans dark:bg-black">
       <JsonLd data={schema} />
-      <HeroPage />
+      <HeroPage image={hero ?? fallbackHero} />
       <HeroBanner />
-      <ServiceCards />
+      <Suspense><HomeServiceCards /></Suspense>
       <FaqSection />
       <PromoBanner />
       <ReviewsSection />

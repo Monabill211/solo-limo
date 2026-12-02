@@ -27,7 +27,8 @@ export function newCatalogId() {
 }
 
 export async function uploadCatalogImages(
-  folder: 'cars' | 'apartments', files: FileList, available: number, addImage: (url: string) => void
+  folder: 'cars' | 'apartments' | 'airport' | 'heroes', files: Iterable<File>, available: number,
+  addImage: (url: string) => void, fileName = newCatalogId
 ) {
   const bucket = createClient().storage.from('images');
   const errors: string[] = [];
@@ -51,7 +52,7 @@ export async function uploadCatalogImages(
       continue;
     }
 
-    const path = `${folder}/${newCatalogId()}.${extension}`;
+    const path = `${folder}/${fileName()}.${extension}`;
     const { error } = await bucket.upload(path, file, { cacheControl: '31536000', contentType: file.type });
     if (error) {
       errors.push('فشل رفع الصورة: ' + catalogError(error));

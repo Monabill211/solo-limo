@@ -1,6 +1,7 @@
 // قالب عام لسياسة الخصوصية، يفضّل مراجعته مع مختص قانوني قبل الإطلاق
 
 import Link from 'next/link';
+import PageHero from '@/app/components/PageHero';
 import { WhatsAppLink } from '@/app/components/layout/SocialLinks';
 import { useTranslations } from 'next-intl';
 
@@ -24,44 +25,7 @@ export default function PrivacyPage() {
 
   return (
     <div>
-      {/* ---------- الهيدر ---------- */}
-      <section
-        className="relative isolate overflow-hidden border-b border-line"
-        style={{ paddingBlock: '4.5rem 4rem' }}
-      >
-        <div className="absolute inset-0 -z-10 bg-navy-light" />
-        
-
-        <div
-          className="w-full max-w-3xl text-center"
-          style={{ marginInline: 'auto', paddingInline: '1rem' }}
-        >
-          <span
-            className="inline-block rounded-full border border-gold/40 bg-gold/10 text-sm font-bold text-gold-light"
-            style={{ padding: '0.3rem 1rem', marginBlockEnd: '1.25rem' }}
-          >
-            {t('badge')}
-          </span>
-
-          <h1
-            className="text-4xl font-extrabold leading-tight text-white md:text-5xl md:leading-tight"
-            style={{ marginBlockEnd: '1rem' }}
-          >
-            {t.rich('title', {
-              g: (chunks) => (
-                <span className="text-gold">
-                  {chunks}
-                </span>
-              ),
-            })}
-          </h1>
-
-          <p className="text-lg leading-9 text-white/75" style={{ marginBlockEnd: '1.25rem' }}>
-            {t('intro')}
-          </p>
-
-        </div>
-      </section>
+      <PageHero page="privacy" />
 
       {/* ---------- المحتوى ---------- */}
       <section style={{ paddingBlock: '4rem' }}>
@@ -116,7 +80,7 @@ export default function PrivacyPage() {
                   <ul className="flex flex-col gap-2.5" style={{ marginBlockStart: '1rem' }}>
                     {Array.from({ length: s.bullets }, (_, i) => i + 1).map((b) => (
                       <li key={b} className="flex items-start gap-3 leading-8 text-white/85">
-                        <span className="mt-2.5 h-2 w-2 shrink-0 rounded-full bg-gold" />
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-gold" style={{ marginBlockStart: '0.625rem' }} />
                         {t(`s${s.n}B${b}`)}
                       </li>
                     ))}

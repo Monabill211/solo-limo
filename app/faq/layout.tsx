@@ -1,3 +1,4 @@
+import PageHero from '@/app/components/PageHero';
 import { getTranslations } from 'next-intl/server';
 import JsonLd from '@/app/components/JsonLd';
 import { staticMetadata } from '@/app/lib/seo';
@@ -11,6 +12,7 @@ export default async function FaqLayout({ children }: { children: React.ReactNod
     <JsonLd data={{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: QUESTIONS.map(({ n }) => ({
       '@type': 'Question', name: t(`q${n}`), acceptedAnswer: { '@type': 'Answer', text: t(`a${n}`) },
     })) }} />
+    <PageHero page="faq" />
     {children}
   </>;
 }

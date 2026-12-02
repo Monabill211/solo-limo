@@ -14,6 +14,7 @@ type Kind = 'car' | 'apartment';
 
 export default function ItemDetails({ type, row }: { type: Kind; row: CatalogItem }) {
   const t = useTranslations('Details');
+  const booking = useTranslations('Booking');
   const seo = useTranslations('Seo');
   const am = useTranslations('ApartmentsPage');
   const isAr = useLocale() === 'ar';
@@ -43,7 +44,8 @@ export default function ItemDetails({ type, row }: { type: Kind; row: CatalogIte
         row.brand ? { label: t('brand'), value: row.brand } : null,
         row.model ? { label: t('model'), value: row.model } : null,
         row.year ? { label: t('year'), value: String(row.year) } : null,
-        row.seats ? { label: t('seatsLabel'), value: t('seats', { n: row.seats }) } : null,
+        row.seats != null ? { label: t('seatsLabel'), value: t('seats', { n: row.seats }) } : null,
+        row.bags != null ? { label: t('bagsLabel'), value: booking('bagsCapacity', { n: row.bags }) } : null,
       ].filter(Boolean) as { label: string; value: string }[]
     : [
         location ? { label: t('location'), value: location } : null,
@@ -173,6 +175,7 @@ export default function ItemDetails({ type, row }: { type: Kind; row: CatalogIte
             <p aria-hidden="true" className="text-3xl font-extrabold leading-snug text-white md:text-4xl">{name}</p>
             {isCar && <span className="w-fit rounded-full border border-gold/40 text-xs font-semibold text-gold-light"
               style={{ padding: '0.2rem 0.6rem' }}>{t('withDriver')}</span>}
+            {isCar && <p className="text-sm text-muted" style={{ marginBlockStart: '0.65rem' }}>{booking('rentalAllowance')}</p>}
             {!isCar && location && (
               <p className="flex items-center gap-1.5 text-muted" style={{ marginBlockStart: '0.5rem' }}>
                 {location}

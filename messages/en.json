@@ -277,7 +277,7 @@
     "airportF3": "Airport procedures guide",
     "airportButton": "Airport Services",
     "carsTitle": "Car rental",
-    "carsText": "Luxury and family cars with a driver.",
+    "carsText": "Every car comes with a private chauffeur",
     "carsF1": "Luxury and family cars",
     "carsF3": "Online booking and payment",
     "carsButton": "Browse cars",
@@ -286,7 +286,8 @@
     "apartmentsF1": "Fully equipped",
     "apartmentsF2": "Hotel service",
     "apartmentsF3": "Clear price per night",
-    "apartmentsButton": "Browse apartments"
+    "apartmentsButton": "Browse apartments",
+    "apartmentsSoon": "Soon"
   },
   "ContactPage": {
     "badge": "Contact us",
@@ -516,11 +517,14 @@
     "noResultsText": "Try changing your search or filters.",
     "ctaTitle": "Not sure which to choose?",
     "ctaText": "Tell us the number of guests and the length of your stay, and we will recommend the best apartment.",
-    "ctaWhatsapp": "Chat on WhatsApp"
+    "ctaWhatsapp": "Chat on WhatsApp",
+    "comingSoonTitle": "Hotel apartments are coming soon",
+    "comingSoonText": "Contact us for help with accommodation.",
+    "comingSoonWhatsapp": "Contact us on WhatsApp"
   },
   "CarsPage": {
-    "withDriver": "With driver",
-    "driverIntro": "All our cars come with a driver.",
+    "withDriver": "With private driver",
+    "driverIntro": "Every car comes with a private chauffeur",
     "badge": "Car rental",
     "title": "Choose your car <g>and start your trip</g>",
     "intro": "A fleet of luxury and family cars, and clear prices in EGP or USD.",
@@ -555,7 +559,7 @@
     "ctaWhatsapp": "Chat on WhatsApp"
   },
   "Booking": {
-    "withDriver": "With driver",
+    "withDriver": "With private driver",
     "err_car_unavailable": "No car of this model is available on these dates",
     "bookingLoadFailed": "We could not load the booking details. Please try again.",
     "bookingRetry": "Try again",
@@ -634,7 +638,10 @@
     "err_discount_used_up": "This code has been fully used.",
     "err_discount_not_yours": "This code belongs to another customer.",
     "err_bad_payment_option": "Choose a valid payment option.",
-    "err_generic": "Something went wrong, please try again."
+    "err_generic": "Something went wrong, please try again.",
+    "driverIntro": "Every car comes with a private chauffeur",
+    "rentalAllowance": "The car stays with you for 12 hours or 150 km",
+    "bagsCapacity": "{n, plural, one {# bag} other {# bags}}"
   },
   "AirportServices": {
     "badge": "Airport Services",
@@ -663,7 +670,8 @@
     "ctaWhatsapp": "Chat on WhatsApp",
     "ctaWaMessage": "Hello Solo Limo, I would like to ask about the airport services.",
     "disclaimer": "The service is provided at the agreed times, and we follow your flight if it is delayed.",
-    "subtitle": "Fast Track"
+    "subtitle": "Fast Track",
+    "viewServices": "View airport services"
   },
   "AirportBooking": {
     "badge": "Airport service booking",
@@ -682,7 +690,7 @@
     "err_bad_passengers": "Passengers must be between 1 and 20."
   },
   "Details": {
-    "withDriver": "With driver",
+    "withDriver": "With private driver",
     "backCars": "Back to cars",
     "backApartments": "Back to apartments",
     "notFoundTitle": "We could not find what you are looking for",
@@ -715,7 +723,8 @@
     "trust1": "Secure online payment",
     "trust2": "The final price is shown before you pay",
     "trust3": "Booked dates close automatically",
-    "close": "Close image"
+    "close": "Close image",
+    "bagsLabel": "Luggage capacity"
   },
   "Account": {
     "kind_hotel": "Hotel booking",
@@ -862,7 +871,6 @@
     "arrivalDescription": "We meet you at the airport and take you to your address.",
     "departureDescription": "We pick you up at your address and take you to the airport.",
     "privateDescription": "Travel with your driver between two points in Cairo or between cities.",
-    "dailyDescription": "Keep the car and driver at your disposal for one or more days.",
     "airport_name": "Airport",
     "airportPickup": "Airport (pickup point)",
     "airportDropoff": "Airport (drop-off point)",
@@ -1090,5 +1098,53 @@
     "moveImageRight": "Move image right",
     "imageUploadHint": "Up to 10 JPG, PNG, or WebP images, max 5 MB each. The first image is the cover.",
     "invalidImageType": "Choose JPG, PNG, or WebP images only."
+  },
+  "PageHero": {
+    "cars": {
+      "imageAlt": "Cars hero image",
+      "badge": "Car rental",
+      "titleStart": "Choose your car",
+      "titleEnd": "and start your trip",
+      "subtitle": "A fleet of luxury and family cars, and clear prices in EGP or USD.",
+      "extra": "Every car comes with a private chauffeur"
+    },
+    "apartments": {
+      "imageAlt": "Apartments hero image",
+      "badge": "Hotel apartments",
+      "titleStart": "Comfortable stays",
+      "titleEnd": "with hotel service",
+      "subtitle": "Furnished hotel apartments for short and extended stays."
+    },
+    "airport": {
+      "imageAlt": "Airport services hero image",
+      "badge": "Airport Services",
+      "titleStart": "Airport",
+      "titleEnd": "Services",
+      "subtitle": "Choose the airport service that suits your trip, including Fast Track."
+    },
+    "about": {
+      "badge": "About us",
+      "titleStart": "Your journey starts with",
+      "titleEnd": "Solo Limo",
+      "subtitle": "Travel and stay in Egypt with Solo Limo."
+    },
+    "contact": {
+      "badge": "Contact us",
+      "titleStart": "We would love",
+      "titleEnd": "to hear from you",
+      "subtitle": "Our team can help you find the right service."
+    },
+    "faq": {
+      "badge": "FAQ",
+      "titleStart": "Everything you need to know",
+      "titleEnd": "before you book",
+      "subtitle": "Answers about booking, payment, and preparing for your trip."
+    },
+    "privacy": {
+      "badge": "Privacy policy",
+      "titleStart": "Your privacy",
+      "titleEnd": "matters to us",
+      "subtitle": "This policy explains what data we collect when you use the Solo Limo website, and how we use and protect it."
+    }
   }
 }

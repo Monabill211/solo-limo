@@ -1,12 +1,16 @@
 'use client';
 
+import Image from 'next/image';
+import { t } from '@/app/components/admin/ar';
+import SingleImageField, { singleImageError } from '@/app/components/admin/SingleImageField';
 import { useEffect, useState, type FormEvent } from 'react';
 import { createClient } from '@/app/lib/supabase/client';
-import { catalogError, isCatalogMoney, newCatalogId, saveCatalogRecord } from '@/app/lib/supabase/admin-catalog';
+import { catalogError, isCatalogMoney, newCatalogId, saveCatalogRecord, uploadCatalogImages } from '@/app/lib/supabase/admin-catalog';
 
 type Service = {
   id: string;
   icon: string;
+  image_url: string | null;
   name_ar: string;
   name_en: string;
   description_ar: string | null;
@@ -50,6 +54,12 @@ function ServiceForm({ service, onSaved, onCancel }: {
   onCancel: () => void;
 }) {
   const [id] = useState(() => service?.id ?? newCatalogId());
+  const [image, setImage] = useState(service?.image_url ?? null);
+  const [draftImage, setDraftImage] = useState<{ file: File; preview: string } | null>(null);
+
+  useEffect(() => {
+    if (draftImage) return () => URL.revokeObjectURL(draftImage.preview);
+  }, [draftImage]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -81,6 +91,13 @@ function ServiceForm({ service, onSaved, onCancel }: {
     setBusy(true);
     setError('');
     try {
+      let imageUrl = image;
+      if (draftImage) {
+        const uploadError = await uploadCatalogImages('airport', [draftImage.file], 1, (url) => { imageUrl = url; });
+        if (uploadError) throw new Error(uploadError);
+        setImage(imageUrl);
+        setDraftImage(null);
+      }
       const message = await saveCatalogRecord('airport_services', id, Boolean(service), {
         icon: value('icon'),
         name_ar, name_en, price_egp, price_usd, sort_order,
@@ -88,11 +105,15 @@ function ServiceForm({ service, onSaved, onCancel }: {
         description_en: value('description_en') || null,
         features_ar: value('features_ar') || null,
         features_en: value('features_en') || null,
-        active: form.has('active'),
+        active: service?.active ?? false,
         featured: form.has('featured'),
       }, cost);
-      if (message) setError(message);
-      else onSaved();
+      if (message) throw new Error(message);
+      // Older versions of the catalog RPC use a fixed column list.
+      const { error } = await createClient().from('airport_services')
+        .update({ image_url: imageUrl, active: form.has('active') }).eq('id', id).select('id').single();
+      if (error) throw error;
+      onSaved();
     } catch (error) {
       setError(catalogError(error));
     } finally {
@@ -126,6 +147,15 @@ function ServiceForm({ service, onSaved, onCancel }: {
           <label className="flex gap-2"><input type="checkbox" name="active" defaultChecked={service?.active ?? true} /> ظاهرة</label>
           <label className="flex gap-2"><input type="checkbox" name="featured" defaultChecked={service?.featured ?? false} /> مميزة</label>
         </div>
+        <div className="grid gap-2 sm:col-span-2">
+          <span className="text-sm font-bold">{t('imageOptional')}</span>
+          <SingleImageField url={draftImage?.preview ?? image} alt={service?.name_ar ?? t('imageOptional')} disabled={busy}
+            onSelect={(chosen) => {
+              const error = singleImageError(chosen);
+              setError(error);
+              if (!error) setDraftImage({ file: chosen, preview: URL.createObjectURL(chosen) });
+            }} onRemove={() => { setImage(null); setDraftImage(null); setError(''); }} />
+        </div>
       </fieldset>
       {error && <p role="alert" className="text-red-300">{error}</p>}
       <div className="flex gap-3">
@@ -149,7 +179,7 @@ export default function AirportServices() {
   useEffect(() => {
     let active = true;
     void createClient().from('airport_services')
-      .select('id,icon,name_ar,name_en,description_ar,description_en,features_ar,features_en,price_egp,price_usd,sort_order,active,featured,costs(cost_egp)')
+      .select('id,icon,image_url,name_ar,name_en,description_ar,description_en,features_ar,features_en,price_egp,price_usd,sort_order,active,featured,costs(cost_egp)')
       .order('sort_order').order('name_ar').order('id').returns<ServiceRow[]>()
       .then(({ data, error }) => {
         if (!active) return;
@@ -235,10 +265,14 @@ export default function AirportServices() {
         <ul className="flex flex-col gap-3">
           {services.map((service) => (
             <li key={service.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-navy-light" style={{ padding: '1rem' }}>
-              <div>
-                <h2 className="font-bold">{service.icon?.trim() && <span aria-hidden="true">{service.icon} </span>}{service.name_ar}</h2>
-                <p className="text-sm text-muted">{service.active ? 'ظاهرة' : 'مخفية'} · {service.price_egp} ج.م. · {service.price_usd} USD</p>
-                <p className="text-sm text-muted">ترتيب العرض {service.sort_order} · التكلفة {service.cost_egp === null ? '—' : `${service.cost_egp} ج.م.`}</p>
+              <div className="flex min-w-0 items-center gap-3">
+                {service.image_url && <Image src={service.image_url} alt={service.name_ar} width={80} height={48}
+                  unoptimized className="h-12 w-20 shrink-0 rounded-lg object-cover" />}
+                <div className="min-w-0 break-words">
+                  <h2 className="font-bold">{service.icon?.trim() && <span aria-hidden="true">{service.icon} </span>}{service.name_ar}</h2>
+                  <p className="text-sm text-muted">{service.active ? 'ظاهرة' : 'مخفية'} · {service.price_egp} ج.م. · {service.price_usd} USD</p>
+                  <p className="text-sm text-muted">ترتيب العرض {service.sort_order} · التكلفة {service.cost_egp === null ? '—' : `${service.cost_egp} ج.م.`}</p>
+                </div>
               </div>
               <div className="flex gap-4">
                 <button type="button" className="font-bold text-gold-light disabled:opacity-50" disabled={actionsDisabled}

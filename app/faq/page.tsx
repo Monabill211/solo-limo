@@ -36,61 +36,28 @@ export default function FaqPage() {
 
   return (
     <div>
-      {/* ---------- الهيدر + البحث ---------- */}
-      <section
-        className="relative isolate overflow-hidden border-b border-line"
-        style={{ paddingBlock: '4.5rem 4rem' }}
-      >
-        <div className="absolute inset-0 -z-10 bg-navy-light" />
-        
-
-        <div
-          className="w-full max-w-3xl text-center"
-          style={{ marginInline: 'auto', paddingInline: '1rem' }}
-        >
-          <span className={badgeClass} style={{ padding: '0.3rem 1rem', marginBlockEnd: '1.25rem' }}>
-            {t('badge')}
-          </span>
-
-          <h1
-            className="text-4xl font-extrabold leading-tight text-white md:text-5xl md:leading-tight"
-            style={{ marginBlockEnd: '1rem' }}
+      <div className="w-full max-w-3xl" style={{ marginInline: 'auto', padding: '2rem 1rem 0' }}>
+      <label className="relative block">
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('searchPlaceholder')}
+          style={{ paddingBlock: '1rem', paddingInline: '1rem 3rem' }}
+          className="w-full rounded-2xl border border-line bg-navy text-white placeholder:text-muted focus:border-gold   focus:outline-none"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            aria-label={t('clear')}
+            className="absolute end-4 top-1/2 flex h-7 w-7 -translate-y-1/2  justify-center rounded-full bg-gold/15 text-gold transition hover:bg-gold hover:text-navy"
           >
-            {t.rich('title', {
-              g: (chunks) => (
-                <span className="text-gold">
-                  {chunks}
-                </span>
-              ),
-            })}
-          </h1>
-
-          <p className="text-lg leading-9 text-white/75" style={{ marginBlockEnd: '2rem' }}>
-            {t('intro')}
-          </p>
-
-          <label className="relative block">
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('searchPlaceholder')}
-              style={{ paddingBlock: '1rem', paddingInline: '1rem 3rem' }}
-              className="w-full rounded-2xl border border-line bg-navy text-white placeholder:text-muted focus:border-gold   focus:outline-none"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                aria-label={t('clear')}
-                className="absolute end-4 top-1/2 flex h-7 w-7 -translate-y-1/2  justify-center rounded-full bg-gold/15 text-gold transition hover:bg-gold hover:text-navy"
-              >
-                ✕
-              </button>
-            )}
-          </label>
-        </div>
-      </section>
+            ✕
+          </button>
+        )}
+      </label>
+      </div>
 
       {/* ---------- الأسئلة السريعة ---------- */}
       <section style={{ paddingBlock: '4rem' }}>

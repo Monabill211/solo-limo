@@ -15,9 +15,6 @@ type Sort = 'newest' | 'priceLow' | 'priceHigh';
 
 const ROOMS: RoomsFilter[] = ['all', 'r1', 'r2', 'r3'];
 
-const badgeClass =
-  'inline-block rounded-full border border-gold/40 bg-gold/10 text-sm font-bold text-gold-light';
-
 const HIGHLIGHTS = [
   {
     key: 'hl1',
@@ -91,44 +88,11 @@ export default function ApartmentsList({ initial }: { initial: CatalogItem[] | n
 
   return (
     <div>
-      {/* ---------- الهيدر ---------- */}
-      <section
-        className="relative isolate overflow-hidden border-b border-line"
-        style={{ paddingBlock: '4.5rem 4rem' }}
-      >
-        <div className="absolute inset-0 -z-10 bg-navy-light" />
-        
-        
-
-        <div
-          className="w-full max-w-3xl text-center"
-          style={{ marginInline: 'auto', paddingInline: '1rem' }}
-        >
-          <span className={badgeClass} style={{ padding: '0.3rem 1rem', marginBlockEnd: '1.25rem' }}>
-            {t('badge')}
-          </span>
-
-          <h1
-            className="text-4xl font-extrabold leading-tight text-white md:text-5xl md:leading-tight"
-            style={{ marginBlockEnd: '1rem' }}
-          >
-            {t.rich('title', {
-              g: (chunks) => (
-                <span className="text-gold">
-                  {chunks}
-                </span>
-              ),
-            })}
-          </h1>
-
-          <p className="text-lg leading-9 text-white/75">{t('intro')}</p>
-          <div style={{ marginBlockStart: '1.25rem' }}>
-            <Link href="/booking?type=hotel" className="inline-block rounded-xl border border-gold font-bold text-gold-light hover:bg-gold/10" style={{ padding: '0.65rem 1rem' }}>
-              {order('hotel')}
-            </Link>
-          </div>
-        </div>
-      </section>
+      <div className="text-center" style={{ padding: '1.5rem 1rem 0' }}>
+        <Link href="/booking?type=hotel" className="inline-block rounded-xl border border-gold font-bold text-gold-light hover:bg-gold/10" style={{ padding: '0.65rem 1rem' }}>
+          {order('hotel')}
+        </Link>
+      </div>
 
       {/* ---------- المميزات ---------- */}
       <section style={{ paddingBlock: '2.5rem 0' }}>

@@ -1,5 +1,7 @@
 'use client';
 
+import AirportServiceImage from '@/app/components/AirportServiceImage';
+import type { AirportCard } from '@/app/lib/public-catalog';
 import Link from 'next/link';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
@@ -24,10 +26,13 @@ const outline = 'rounded-xl border border-line font-bold text-gold-light hover:b
 const spacing = { padding: '0.75rem 1rem' };
 type Coupon = { code: string; cartKey: string; lines: { eligible: boolean; amount: number; subtotal: number }[] };
 
-export default function BookingClient({ type, id, mock }: { type?: BookingType; id: string; mock: boolean }) {
+export default function BookingClient({ type, id, mock, apartmentsAvailable, airportServices }: {
+  type?: BookingType; id: string; mock: boolean; apartmentsAvailable: boolean; airportServices: AirportCard[] | null;
+}) {
   const t = useTranslations('Order');
   const b = useTranslations('Booking');
   const p = useTranslations('Payment');
+  const airport = useTranslations('AirportServices');
   const locale = useLocale() === 'ar' ? 'ar' : 'en';
   const format = useFormatter();
   const { currency: siteCurrency } = useCurrency();
@@ -47,6 +52,7 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
   const [debug, setDebug] = useState<{ message?: string; code?: string; details?: string; hint?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
+  const [submittedCars, setSubmittedCars] = useState<Pick<CartItem, 'key' | 'label'>[]>([]);
   const [card, setCard] = useState<PendingCardBooking | null>(null);
   const currency = cart.find((item) => item.type !== 'hotel' &&
     (!item.unitPrices || (item.zone_id && !item.zoneRates)))?.currency ?? siteCurrency;
@@ -191,6 +197,7 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
     const order = await createOrder();
     if (order) {
       window.history.replaceState(null, '', orderSuccessPath(order.orderId));
+      setSubmittedCars(cart.filter((item) => item.type === 'car').map(({ key, label }) => ({ key, label })));
       setCard(order);
     }
     return order;
@@ -227,7 +234,39 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
       {step === 1 && (
         <section className={`flex flex-col gap-3 ${panel}`} style={spacing}>
           <h1 className="text-xl font-bold text-gold">{t('choose')}</h1>
-          {bookingTypes.map((kind) => <Link key={kind} className={outline} style={spacing} href={categories[kind]}>{t(kind)}</Link>)}
+          {bookingTypes.filter((kind) => kind !== 'apartment' || apartmentsAvailable).map((kind) =>
+            kind === 'airport' ? (
+              <details key={kind} className="rounded-xl border border-line" style={spacing}>
+                <summary className="cursor-pointer font-bold text-gold-light">{t(kind)}</summary>
+                {airportServices?.length ? (
+                  <div className="grid gap-3 sm:grid-cols-2" style={{ marginBlockStart: '0.75rem' }}>
+                    {airportServices.map((service) => {
+                      const name = locale === 'ar' ? service.name_ar : service.name_en;
+                      return (
+                        <Link key={service.id} href={`/booking?type=airport&id=${service.id}`}
+                          className="overflow-hidden rounded-xl border border-line hover:border-gold">
+                          <AirportServiceImage src={service.image_url} name={name} />
+                          <span className="block font-bold" style={spacing}>{name}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted" style={{ marginBlockStart: '0.75rem' }}>
+                    {airport(airportServices ? 'emptyTitle' : 'loadError')}
+                  </p>
+                )}
+                <Link href={categories.airport} className="inline-block text-sm text-gold-light underline" style={{ marginBlockStart: '0.75rem' }}>
+                  {airport('viewServices')}
+                </Link>
+              </details>
+            ) : (
+              <Link key={kind} className={outline} style={spacing} href={categories[kind]}>
+                {t(kind)}
+                {kind === 'car' && <span className="block text-sm font-normal text-muted">{b('driverIntro')}</span>}
+              </Link>
+            ),
+          )}
         </section>
       )}
 
@@ -243,13 +282,20 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
           <h1 className="text-xl font-bold text-gold">{t('review')}</h1>
           {cart.map((item, index) => (
             <article key={item.key} className={`flex flex-col gap-2 ${panel}`} style={spacing}>
+              {item.type === 'airport' && (
+                <AirportServiceImage src={airportServices?.find((service) => service.id === item.itemId)?.image_url}
+                  name={item.label[locale]} />
+              )}
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <h2 className="font-bold">{item.label[locale]}</h2>
                 <strong className="text-gold-light">{item.type === 'hotel' ? t('hotelFollowUp') : fmt(((applied?.lines[index]?.subtotal ?? lines[index].subtotal) - lineDiscounts[index]) / 100)}</strong>
               </div>
               <p dir="ltr" className="text-start text-sm text-muted">{item.start}{(item.type === 'airport' || (item.type === 'car' && item.trip_type && item.trip_type !== 'daily') ? '' : ` → ${item.end}`) + (item.time ? ` · ${formatTime12(item.time, locale)}` : '')}</p>
               {item.type === 'airport' && <p className="text-sm text-muted">{t('airportFeeNote')}</p>}
-              {item.type === 'car' && <p className="text-sm text-gold-light">{b('withDriver')}</p>}
+              {item.type === 'car' && <>
+                <p className="text-sm text-gold-light">{b('withDriver')}</p>
+                {(!item.trip_type || item.trip_type === 'daily') && <p className="text-sm text-muted">{b('rentalAllowance')}</p>}
+              </>}
               <BookingItemDetails item={item} />
               {item.type === 'airport' && <button type="button" className="self-start text-gold-light underline" onClick={() => go(1)}>{t('addTransfer')}</button>}
               {item.extras.map((extra) => <p className="text-sm text-muted" key={extra.id}>{locale === 'ar' ? extra.name_ar : extra.name_en}</p>)}
@@ -293,6 +339,12 @@ export default function BookingClient({ type, id, mock }: { type?: BookingType; 
 
       {step === 4 && <section className={`flex flex-col gap-3 ${panel}`} style={spacing}>
         <h1 className="text-xl font-bold text-gold">{card ? p('cardTitle') : t('payment')}</h1>
+        {(card ? submittedCars : cart.filter((item) => item.type === 'car')).map((item) => (
+          <div key={item.key} className="grid gap-1 border-b border-line" style={{ paddingBlockEnd: '0.65rem' }}>
+            <p className="font-bold">{item.label[locale]}</p>
+            <p className="text-sm text-gold-light">{b('withDriver')}</p>
+          </div>
+        ))}
         {!card && quoteNeedsRefresh && <p role="status" className="text-sm text-gold-light">{t('discountRefresh')}</p>}
         {!card && <PaymentOptions total={total} value={option} onChange={setOption} format={fmt} disabled={busy || quoteNeedsRefresh} onlineAvailable={mock} />}
         {showCard && <MockCardForm orderId={card?.orderId} currency={card?.currency ?? currency}

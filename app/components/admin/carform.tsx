@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { t } from './ar';
 import { createClient } from '../../lib/supabase/client';
 import { catalogError, catalogImageAccept, isCatalogMoney, newCatalogId, saveCatalogRecord, uploadCatalogImages } from '../../lib/supabase/admin-catalog';
 
@@ -14,6 +15,7 @@ export type CarRow = {
   model: string | null;
   year: number | null;
   seats: number | null;
+  bags: number | null;
   quantity: number;
   images: string[];
   price_egp: number;
@@ -77,6 +79,7 @@ export default function CarForm({
     year: initial?.year?.toString() ?? '',
     quantity: String(initial?.quantity ?? 1),
     seats: initial?.seats?.toString() ?? '',
+    bags: initial?.bags?.toString() ?? '',
     price_egp: initial?.price_egp?.toString() ?? '',
     price_usd: initial?.price_usd?.toString() ?? '',
     cost_egp: initial?.cost_egp?.toString() ?? '',
@@ -149,6 +152,10 @@ export default function CarForm({
       return setError('عدد السيارات لازم يكون رقم صحيح من 1 أو أكثر.');
     }
     const seats = f.seats === '' ? null : Number(f.seats);
+    const bags = Number(f.bags);
+    if (!f.bags.trim() || !Number.isInteger(bags) || bags < 0 || bags > 2147483647) {
+      return setError(t('bagsError'));
+    }
     if ((year !== null && (!Number.isInteger(year) || year < 1990 || year > 2100)) ||
         (seats !== null && (!Number.isInteger(seats) || seats < 1 || seats > 60))) {
       return setError('راجع سنة الصنع وعدد المقاعد.');
@@ -180,9 +187,9 @@ export default function CarForm({
         setError(error);
         return;
       }
-      // The catalog RPC's car column list may predate the quantity column.
+      // Older versions of the catalog RPC use a fixed column list.
       const { error: quantityError } = await createClient().from('cars')
-        .update(isEdit ? { quantity } : { quantity, active: f.active }).eq('id', recordId.current).select('id').single();
+        .update(isEdit ? { quantity, bags } : { quantity, bags, active: f.active }).eq('id', recordId.current).select('id').single();
       if (quantityError) throw quantityError;
       onSaved();
     } catch (error) {
@@ -299,6 +306,15 @@ export default function CarForm({
                   style={{ padding: '0.75rem 1rem' }}
                   className={`${inputClass} text-start`}
                 />
+              </Field>
+              <Field label={t('bags')}>
+                <input type="number" dir="ltr" required min={0} max={2147483647} step={1}
+                  value={f.bags} onInvalid={(event) => event.currentTarget.setCustomValidity(t('bagsError'))}
+                  onChange={(event) => {
+                    event.currentTarget.setCustomValidity('');
+                    set('bags', event.target.value);
+                  }}
+                  className={inputClass} style={{ padding: '0.75rem 1rem' }} />
               </Field>
             </div>
           </Section>

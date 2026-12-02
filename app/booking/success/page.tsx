@@ -86,7 +86,7 @@ export default async function BookingSuccessPage({
   const whatsapp = confirmationWhatsApp([
     t('orderWhatsapp', { code }),
     ...items.map((item) => [
-      item.name, item.booking_type === 'car' ? b('withDriver') : '', item.dates,
+      item.name, item.booking_type === 'car' ? b('driverIntro') : '', item.dates,
       ...bookingDetailLines(item.details, lang, t, b).filter(({ label }) =>
         label !== t('documents_notes') && label !== b('notes')).map(({ label, value }) => `${label} · ${value}`),
       item.zoneSummary,
@@ -116,6 +116,7 @@ export default async function BookingSuccessPage({
             <span className="text-gold-light">{a(`status_${item.status}`)}</span>
           </div>
           <p dir="ltr" className="text-start text-sm text-muted">{item.dates}</p>
+          {item.booking_type === 'car' && <p className="text-sm text-gold-light">{b('withDriver')}</p>}
           <BookingItemDetails item={item.details} />
           {item.zoneSummary && <p className="text-sm text-muted">{item.zoneSummary}</p>}
           <dl className="grid grid-cols-2 gap-2 border-t border-line text-sm" style={{ paddingBlockStart: '0.75rem' }}>

@@ -10,19 +10,19 @@ const tables = { car: 'cars', apartment: 'apartments' } as const;
 export type CatalogItem = {
   id: string; name_ar: string; name_en: string; description_ar: string | null; description_en: string | null;
   images: string[] | null; price_egp: number; price_usd: number;
-  brand?: string | null; model?: string | null; year?: number | null; seats?: number | null;
+  brand?: string | null; model?: string | null; year?: number | null; seats?: number | null; bags?: number | null;
   location_ar?: string | null; location_en?: string | null; bedrooms?: number | null;
   max_guests?: number | null; amenities?: string[] | null;
 };
 
-function anonCatalog() {
+export function anonCatalog() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }
 
 const columns = {
-  car: 'id,name_ar,name_en,description_ar,description_en,images,price_egp,price_usd,brand,model,year,seats',
+  car: 'id,name_ar,name_en,description_ar,description_en,images,price_egp,price_usd,brand,model,year,seats,bags',
   apartment: 'id,name_ar,name_en,description_ar,description_en,images,price_egp,price_usd,location_ar,location_en,bedrooms,max_guests,amenities',
 } as const;
 
@@ -57,4 +57,26 @@ export async function getCatalogSitemapRows(type: CatalogType) {
     rows.push(...data);
     if (data.length < batchSize) return rows;
   }
+}
+
+export const getActiveApartmentCount = cache(async () => {
+  await connection();
+  const { count, error } = await anonCatalog().from('apartments')
+    .select('id', { count: 'exact', head: true }).eq('active', true);
+  if (error) {
+    console.error('Could not count active apartments:', error.message);
+    return null;
+  }
+  return count;
+});
+
+export type AirportCard = { id: string; name_ar: string; name_en: string; image_url: string | null };
+
+export async function getAirportCards() {
+  await connection();
+  const { data, error } = await anonCatalog().from('airport_services')
+    .select('id,name_ar,name_en,image_url').eq('active', true)
+    .order('sort_order').order('name_ar').order('id').returns<AirportCard[]>();
+  if (error) console.error('Could not load airport services:', error.message);
+  return data;
 }

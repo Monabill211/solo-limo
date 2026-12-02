@@ -1,5 +1,3 @@
-// الاستخدام: <HeroBanner />
-// صورة الخلفية: حطها في  public/hero.jpg  (الأفضل عرضها 1920px وفوق)
 
 import Link from 'next/link';
 import { WhatsAppLink } from '@/app/components/layout/SocialLinks';
@@ -29,18 +27,18 @@ const SERVICES = [
   },
 ] as const;
 
-export default function HeroPage() {
+export default function HeroPage({ image }: { image: string }) {
   const t = useTranslations('Heropage');
   const seo = useTranslations('Seo');
 
   return (
     <section className={`${brand.variable} relative isolate overflow-hidden bg-navy`}>
       {/* ---------- صورة الخلفية ---------- */}
-      <Image src="/hero.png" alt={seo('heroAlt')} fill preload sizes="100vw"
+      <Image src={image} unoptimized alt={seo('heroAlt')} fill preload sizes="100vw"
         className="-z-20 object-cover object-center" />
 
       {/* ---------- طبقات التغميق عشان الكلام يبان ---------- */}
-      <div className="absolute inset-0 -z-10 bg-black/50" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-navy/70" />
       
 
       <div

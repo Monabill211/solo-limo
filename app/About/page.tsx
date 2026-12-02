@@ -50,39 +50,6 @@ export default function AboutPage() {
 
   return (
     <div>
-      {/* ---------- الهيدر بتاع الصفحة ---------- */}
-      <section
-        className="relative isolate overflow-hidden border-b border-line"
-        style={{ paddingBlock: '5rem 4.5rem' }}
-      >
-        <div className="absolute inset-0 -z-10 bg-navy-light" />
-        
-        
-
-        <div
-          className="w-full max-w-4xl text-center"
-          style={{ marginInline: 'auto', paddingInline: '1rem' }}
-        >
-          <span className={badgeClass} style={{ padding: '0.3rem 1rem', marginBlockEnd: '1.25rem' }}>
-            {t('badge')}
-          </span>
-
-          <h1
-            className="text-4xl font-extrabold leading-tight text-white md:text-6xl md:leading-tight"
-            style={{ marginBlockEnd: '1.25rem' }}
-          >
-            {t.rich('title', {
-              g: (chunks) => (
-                <span className="text-gold">
-                  {chunks}
-                </span>
-              ),
-            })}
-          </h1>
-
-          <p className="max-w-2xl text-lg leading-9 text-white/75" style={{ marginInline: 'auto' }}>{t('intro')}</p>
-        </div>
-      </section>
 
       {/* ---------- قصتنا ---------- */}
       <section style={{ paddingBlock: '4.5rem' }}>
@@ -108,7 +75,7 @@ export default function AboutPage() {
             <img
               src="/logo.png"
               alt={brand('name')}
-              className="relative h-44 w-auto "
+              className="relative "
             />
             <p className="relative text-xl font-bold leading-9 text-gold-light">{t('quote')}</p>
           </div>

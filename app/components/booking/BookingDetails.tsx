@@ -232,14 +232,17 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
     <form id="booking-details" onSubmit={save} noValidate className="flex flex-col gap-5 rounded-2xl border border-line bg-navy-light" style={{ padding: '1rem' }}>
       <button type="button" onClick={onBack} className="self-start font-bold text-gold-light underline">{t('back')}</button>
       <h1 className="text-xl font-bold text-gold">{title}</h1>
-      {car && <Link href="/cars" className="self-start text-gold-light underline">{t('changeCar')}</Link>}
+      {car && <>
+        <p className="text-sm text-gold-light">{b('driverIntro')}</p>
+        <Link href="/cars" className="self-start text-gold-light underline">{t('changeCar')}</Link>
+      </>}
       {choosingTrip ? <fieldset className="grid gap-3">
         <legend className="font-bold text-gold" style={{ marginBlockEnd: '0.75rem' }}>{t('tripType')}</legend>
         {tripTypes.map((kind) => <label key={kind} style={spacing}
           className={`grid cursor-pointer gap-1 rounded-xl border focus-within:ring-2 focus-within:ring-gold ${kind === draft.trip_type ? 'border-gold bg-navy' : 'border-line'}`}>
           <input type="radio" name="trip_type" value={kind} className="sr-only" checked={kind === draft.trip_type} onChange={() => selectTrip(kind)} />
           <strong>{t(kind)}</strong>
-          <span className="text-sm text-muted">{t(`${kind}Description`)}</span>
+          <span className="text-sm text-muted">{kind === 'daily' ? b('rentalAllowance') : t(`${kind}Description`)}</span>
         </label>)}
       </fieldset> : !hotel && !data ? (
         error ? <>
@@ -248,6 +251,7 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
         </> :
           <p role="status" className="text-muted">{b('processing')}</p>
       ) : <>
+        {car && daily && <p className="text-sm text-muted">{b('rentalAllowance')}</p>}
         {hotel && text('hotel_name', t('hotel_name'), 120)}
         {car && <button type="button" className="self-start text-gold-light underline" onClick={() => setChoosingTrip(true)}>
           {draft.trip_type && t(draft.trip_type)} · {t('changeTrip')}

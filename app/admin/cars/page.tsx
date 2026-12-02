@@ -1,5 +1,7 @@
 'use client';
 
+import { t } from '@/app/components/admin/ar';
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createClient } from '../../lib/supabase/client';
 import CarForm, { type CarRow } from '../../components/admin/carform';
@@ -296,7 +298,7 @@ export default function AdminCarsPage() {
                               {c.name_en}
                             </p>
                             <p className="text-xs text-muted">
-                              {[c.brand, c.model, c.year, c.seats && `${c.seats} مقاعد`]
+                              {[c.brand, c.model, c.year, c.seats && `${c.seats} مقاعد`, c.bags != null && `${t('bags')} ${c.bags}`]
                                 .filter(Boolean)
                                 .join(' · ')}
                             </p>
@@ -355,7 +357,7 @@ export default function AdminCarsPage() {
                         {c.name_en}
                       </p>
                       <p className="truncate text-xs text-muted">
-                        {[c.brand, c.model, c.year].filter(Boolean).join(' · ')}
+                        {[c.brand, c.model, c.year, c.seats && `${c.seats} مقاعد`, c.bags != null && `${t('bags')} ${c.bags}`].filter(Boolean).join(' · ')}
                       </p>
                     </div>
                     <Switch on={c.active} onClick={() => toggleActive(c)} label="إظهار السيارة" />

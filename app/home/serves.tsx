@@ -1,5 +1,3 @@
-// الاستخدام: <ServiceCards />
-
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
@@ -18,7 +16,7 @@ const SERVICES = [
   },
 ] as const;
 
-export default function ServiceCards() {
+export default function ServiceCards({ apartmentsComingSoon }: { apartmentsComingSoon: boolean }) {
   const t = useTranslations('ServiceCards');
 
   return (
@@ -62,6 +60,12 @@ export default function ServiceCards() {
               >
                 {t(`${s.key}Title`)}
               </h3>
+
+              {s.key === 'apartments' && apartmentsComingSoon && (
+                <span className="self-start rounded-full border border-gold/40 text-xs font-bold text-gold-light" style={{ padding: '0.2rem 0.6rem', marginBlockEnd: '0.65rem' }}>
+                  {t('apartmentsSoon')}
+                </span>
+              )}
 
               <p className="relative leading-8 text-muted" style={{ marginBlockEnd: '1.25rem' }}>
                 {t(`${s.key}Text`)}

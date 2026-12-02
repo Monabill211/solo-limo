@@ -1,3 +1,4 @@
+import PageHero from '@/app/components/PageHero';
 import { getTranslations } from 'next-intl/server';
 import JsonLd from '@/app/components/JsonLd';
 import { getCatalogList } from '@/app/lib/public-catalog';
@@ -14,6 +15,7 @@ export default async function Page() {
       { name: t('homeLabel'), path: '/' },
       { name: t('pages.cars.title'), path: publicPages.cars.path },
     ])} />
+    <PageHero page="cars" />
     <CarsList initial={initial} />
   </>;
 }

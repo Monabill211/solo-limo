@@ -59,6 +59,7 @@ const GROUPS = [
     title: 'groupSite',
     items: [
       { href: '/admin/airport-guide', key: 'airportGuide' },
+      { href: '/admin/heroes', key: 'heroes' },
       { href: '/admin/settings', key: 'settings' },
     ],
   },

@@ -24,9 +24,6 @@ const icon = (path: React.ReactNode, size = 'h-6 w-6') => (
 
 const SUBJECTS = ['booking', 'cars', 'apartments', 'airport', 'other'] as const;
 
-const badgeClass =
-  'inline-block rounded-full border border-gold/40 bg-gold/10 text-sm font-bold text-gold-light';
-
 const inputClass =
   'w-full rounded-xl border border-line bg-navy text-white placeholder:text-muted transition focus:border-gold   focus:outline-none';
 
@@ -58,38 +55,6 @@ export default function ContactPage() {
 
   return (
     <div>
-      {/* ---------- الهيدر ---------- */}
-      <section
-        className="relative isolate overflow-hidden border-b border-line"
-        style={{ paddingBlock: '4.5rem 4rem' }}
-      >
-        <div className="absolute inset-0 -z-10 bg-navy-light" />
-        
-
-        <div
-          className="w-full max-w-3xl text-center"
-          style={{ marginInline: 'auto', paddingInline: '1rem' }}
-        >
-          <span className={badgeClass} style={{ padding: '0.3rem 1rem', marginBlockEnd: '1.25rem' }}>
-            {t('badge')}
-          </span>
-
-          <h1
-            className="text-4xl font-extrabold leading-tight text-white md:text-5xl md:leading-tight"
-            style={{ marginBlockEnd: '1rem' }}
-          >
-            {t.rich('title', {
-              g: (chunks) => (
-                <span className="text-gold">
-                  {chunks}
-                </span>
-              ),
-            })}
-          </h1>
-
-          <p className="text-lg leading-9 text-white/75">{t('intro')}</p>
-        </div>
-      </section>
 
       {/* ---------- طرق التواصل + النموذج ---------- */}
       <section style={{ paddingBlock: '4.5rem' }}>
