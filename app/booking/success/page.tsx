@@ -43,7 +43,7 @@ export default async function BookingSuccessPage({
   const bookings = db.from('bookings').select(`
     id,order_id,booking_type,trip_type,airport_name,status,item_name_ar,item_name_en,start_date,end_date,service_time,flight_number,
     customer_name,customer_phone,notes,pickup_address,pickup_location_url,dropoff_address,sign_name,bags,
-    passengers,child_seat,companions,traveler_country,visa_status,documents_notes,hotel_name,room_type,rooms,
+    passengers,child_seat,traveler_country,visa_status,documents_notes,hotel_name,room_type,rooms,
     zone_id,zone_days,zone_fee,total,currency,payment_option,amount_paid,balance_due,payments(provider,status)
   `).eq('source', 'website').eq('user_id', user.id);
   const { data } = await (orderId ? bookings.eq('order_id', orderId) : bookings.eq('id', bookingId!))

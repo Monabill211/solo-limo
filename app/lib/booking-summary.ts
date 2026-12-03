@@ -16,7 +16,6 @@ export type BookingSummaryDetails = {
   bags?: number | null;
   passengers?: number | null;
   child_seat?: boolean | null;
-  companions?: string[] | null;
   traveler_country?: string | null;
   visa_status?: string | null;
   documents_notes?: string | null;
@@ -53,7 +52,6 @@ export function bookingDetailLines(item: BookingSummaryDetails, locale: 'ar' | '
     { label: order('sign_name'), value: item.sign_name },
     { label: order(item.type === 'hotel' ? 'guests' : 'passengers'), value: item.passengers },
     { label: order('bags'), value: trip ? item.bags : undefined },
-    { label: order('companions'), value: item.companions?.join(', ') },
     { label: order('traveler_country'), value: item.traveler_country ? countries[item.traveler_country]?.[locale] ?? item.traveler_country : undefined },
     { label: order('visa_status'), value: visaStatuses.find((status) => status === item.visa_status) ? order(item.visa_status!) : undefined },
     { label: order('documents_notes'), value: item.documents_notes },

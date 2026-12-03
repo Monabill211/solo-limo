@@ -103,9 +103,6 @@ export function validateDetails(value: unknown) {
   if ((car || (airport && item.bags != null)) && bags === null) return 'bad_bags';
   const child_seat = type === 'car' && item.child_seat === true;
   if (type === 'car' && item.child_seat !== undefined && typeof item.child_seat !== 'boolean') return 'bad_request';
-  const names = trip ? item.companions ?? [] : [];
-  if (!Array.isArray(names) || names.length > (passengers ?? 1) - 1 ||
-      !names.every((entry): entry is string => typeof entry === 'string' && entry.trim().length <= 80)) return 'bad_companions';
 
   const flight = flightTrip ? read('flight', 20) : '';
   const time = trip ? read('time', 5) : '';
@@ -129,7 +126,7 @@ export function validateDetails(value: unknown) {
     type, currency, itemId, start, end, name, phone, notes, passengers,
     extraIds: [...new Set(extraIds.map((id) => id.toLowerCase()))],
     pickup_address, pickup_location_url, dropoff_address, sign_name, zone_id: zone_id.toLowerCase(), zone_days,
-    trip_type, airport_name, airport_code, bags, child_seat, companions: names.map((entry) => entry.trim()).filter(Boolean),
+    trip_type, airport_name, airport_code, bags, child_seat,
     flight, time, traveler_country, visa_status, documents_notes, hotel_name, room_type, rooms,
   };
 }

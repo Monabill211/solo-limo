@@ -66,7 +66,6 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
   const daily = draft.trip_type === 'daily';
   const single = airport || (car && !daily);
   const passengers = draft.passengers ?? 1;
-  const companions = draft.companions ?? [];
   const selectedExtras = data?.extras.filter((extra) => draft.extraIds?.includes(extra.id)) ?? [];
   const zone = data?.zones.find((entry) => entry.id === draft.zone_id);
   const zoneFee = zone ? zoneRateIn(zone, currency) : 0;
@@ -198,7 +197,6 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
     const validated = validateDetails({
       ...draft, time: trip ? draft.time ?? '12:00' : draft.time, zone_days: zoneDays, type, currency, itemId: id, name: draft.name ?? contact.name, phone: draft.phone ?? contact.phone,
       passengers: draft.passengers === undefined ? 1 : draft.passengers,
-      companions: companions.slice(0, Math.max(0, passengers - 1)),
       bags: draft.bags === undefined && car ? 0 : draft.bags, rooms: draft.rooms === undefined ? 1 : draft.rooms,
     });
     if (typeof validated === 'string') { setError(validated); return; }
@@ -332,14 +330,6 @@ export default function BookingDetails({ type, id, currency, initial, contact, o
           </div>}
           <p className="text-sm text-muted">{t('zoneNote')}</p>
           </>}
-          {Array.from({ length: Math.min(20, passengers) - 1 }, (_, index) =>
-            <Field key={index} label={t('companion', { n: index + 2 })}>
-              <input className={field} style={spacing} maxLength={80} value={companions[index] ?? ''} onChange={(event) => {
-                const names = Array.from({ length: Math.max(companions.length, index + 1) }, (_, i) => companions[i] ?? '');
-                names[index] = event.target.value;
-                change({ companions: names });
-              }} />
-            </Field>)}
         </>}
 
         {airport && <div className="grid gap-3">

@@ -100,7 +100,7 @@ export async function POST(req: Request) {
           pickup_address: item.pickup_address || null, pickup_location_url: item.pickup_location_url || null,
           dropoff_address: item.dropoff_address || null,
           ...(item.type === 'airport' || (item.type === 'car' && item.trip_type === 'arrival') ? { sign_name: item.sign_name || null } : {}),
-          bags: trip ? item.bags ?? 0 : 0, companions: item.companions,
+          bags: trip ? item.bags ?? 0 : 0,
           traveler_country: item.traveler_country || null, visa_status: item.visa_status || null,
           documents_notes: item.documents_notes || null,
         },
